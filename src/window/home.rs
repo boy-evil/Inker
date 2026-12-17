@@ -1,4 +1,4 @@
-use super::{actions::*, card, edit, heading, hint};
+use super::{actions::*, edit, ui::*};
 use crate::{
     AppState,
     link::{LinkInfo, shell_folders::SystemLinkDirs},
@@ -23,7 +23,7 @@ fn folder_button(app: AppState) -> Button {
             .map(|p| file_name(p).to_owned())
             .unwrap_or_default()
     });
-    button(format!(
+    pill(format!(
         "{}  ▾",
         if name.chars().count() > 14 {
             format!("{}…", name.chars().take(12).collect::<String>())
@@ -31,7 +31,8 @@ fn folder_button(app: AppState) -> Button {
             name
         }
     ))
-    .icon(Symbol::Folder)
+    .icon(Icon::font("\u{E8B7}"))
+    .max_width(166.)
     .tooltip(dirs.join("\n"))
     .menu_flyout(items)
     .on_item_clicked(move |name: String| {
@@ -51,25 +52,29 @@ fn folder_button(app: AppState) -> Button {
     })
 }
 
-fn image_of(info: &LinkInfo, size: f64) -> Image {
-    Image::new(
-        info.icon_surface()
-            .clone()
-            .map_or(ImageSource::None, ImageSource::Surface),
-    )
-    .stretch(Stretch::Uniform)
-    .width(size)
-    .height(size)
+fn image_of(info: &LinkInfo, size: f64) -> Element {
+    match info.icon_surface() {
+        Some(surface) => Image::new(ImageSource::Surface(surface.clone()))
+            .stretch(Stretch::Uniform)
+            .width(size)
+            .height(size)
+            .horizontal_alignment(CENTER)
+            .vertical_alignment(MID)
+            .into(),
+        None => glyph("\u{E8A5}", size * 0.7, muted())
+            .tooltip(t!("NO_PREVIEW"))
+            .into(),
+    }
 }
 
 fn row(info: &LinkInfo, app: &std::rc::Rc<AppState>) -> Grid {
     let path = info.path().clone();
-    let checked = &app.checked.0;
     let owner = app.clone();
-    let set = app.checked.1.clone();
-    let check = CheckBox::new(checked.contains(&path))
-        .width(34.)
+    let check = CheckBox::new(app.checked.0.contains(&path))
+        .automation_name(info.name())
+        .width(30.)
         .min_width(0.)
+        .vertical_alignment(MID)
         .on_checked(move |value: bool| {
             let mut next = owner.checked.0.clone();
             if value {
@@ -77,62 +82,56 @@ fn row(info: &LinkInfo, app: &std::rc::Rc<AppState>) -> Grid {
             } else {
                 next.remove(&path);
             }
-            set.call(next)
+            owner.checked.1.call(next)
         });
+    let title = trimmed(info.name()).font_size(15.).semibold();
+    let details = trimmed(info.path()).font_size(12.).foreground(muted());
     let status = if is_managed(info) {
-        t!("MANAGED").to_string()
+        badge(t!("MANAGED"))
     } else {
-        String::new()
+        Border::default()
     };
-    let title = text_block(info.name())
-        .semibold()
-        .text_trimming(TextTrimming::CharacterEllipsis);
-    let details = text_block(info.path())
-        .font_size(12.)
-        .foreground(ThemeRef::SecondaryText)
-        .text_trimming(TextTrimming::CharacterEllipsis);
     grid((
-        check,
-        image_of(info, 34.).grid_column(1),
-        vstack((title, details)).spacing(3.).grid_column(2),
-        text_block(status)
-            .font_size(12.)
-            .foreground(ThemeRef::AccentText)
-            .vertical_alignment(VerticalAlignment::Center)
-            .grid_column(3),
+        Border::new(image_of(info, 38.)).width(42.),
+        vstack((title, details))
+            .spacing(3.)
+            .vertical_alignment(MID)
+            .grid_column(1),
+        status.grid_column(2),
+        check.grid_column(3),
     ))
-    .columns([
-        GridLength::Pixel(38.),
-        GridLength::Pixel(52.),
-        GridLength::Star(1.),
-        GridLength::Auto,
-    ])
-    .padding(Thickness::xy(6., 9.))
-    .tooltip(info.path())
+    .columns([AUTO, FILL, AUTO, AUTO])
+    .column_spacing(10.)
+    .padding(Thickness::xy(4., 11.))
 }
 
-fn detail(app: AppState, info: &LinkInfo) -> Element {
+fn detail(app: AppState, info: &LinkInfo, compact: bool) -> Element {
     let path = info.path().clone();
-    let change = button(t!("CUSTOM"))
-        .icon(Symbol::Edit)
-        .accent()
-        .horizontal_alignment(HorizontalAlignment::Stretch)
+    let change = primary(t!("CUSTOM"))
+        .icon(Icon::font("\u{E70F}"))
+        .horizontal_alignment(STRETCH)
         .on_click({
             let app = app.clone();
             let path = path.clone();
             move || edit::open_shortcut(&app, &path)
         });
-    let pick = button(t!("CHANGE")).icon(Symbol::Pictures).on_click({
-        let app = app.clone();
-        let path = path.clone();
-        move || {
-            if let Some(icon) = edit::choose_image() {
-                edit::open_image(&app, icon, vec![path.clone()])
+    let pick = pill(t!("CHANGE"))
+        .padding(Thickness::xy(6., 0.))
+        .icon(Icon::font("\u{E91B}"))
+        .horizontal_alignment(STRETCH)
+        .on_click({
+            let app = app.clone();
+            let path = path.clone();
+            move || {
+                if let Some(icon) = edit::choose_image() {
+                    edit::open_image(&app, icon, vec![path.clone()])
+                }
             }
-        }
-    });
-    let restore_one = button(t!("RESTORE"))
-        .icon(Symbol::Undo)
+        });
+    let restore_one = pill(t!("RESTORE"))
+        .padding(Thickness::xy(6., 0.))
+        .icon(Icon::font("\u{E7A7}"))
+        .horizontal_alignment(STRETCH)
         .enabled(
             *info.status()
                 || info
@@ -144,14 +143,11 @@ fn detail(app: AppState, info: &LinkInfo) -> Element {
             let info = info.clone();
             move || restore(&app, std::slice::from_ref(&info), true)
         });
-    let folder = button(t!("LOCATION"))
-        .icon(Symbol::Folder)
-        .tooltip(&path)
-        .on_click(move || {
-            if let Some(dir) = std::path::Path::new(&path).parent() {
-                open_dir(dir)
-            }
-        });
+    let folder = circle("\u{E8B7}", t!("LOCATION")).on_click(move || {
+        if let Some(dir) = std::path::Path::new(&path).parent() {
+            open_dir(dir)
+        }
+    });
     let icon = info
         .icon_path()
         .as_ref()
@@ -165,30 +161,158 @@ fn detail(app: AppState, info: &LinkInfo) -> Element {
     } else {
         t!("DEFAULT_ICON")
     };
-    card(scroll_viewer(
-        vstack((
-            image_of(info, 86.)
-                .horizontal_alignment(HorizontalAlignment::Center)
-                .margin(8.),
-            text_block(info.name())
-                .font_size(18.)
-                .semibold()
-                .wrap()
-                .horizontal_alignment(HorizontalAlignment::Center),
-            hint(status).horizontal_alignment(HorizontalAlignment::Center),
-            change,
-            hstack((pick, restore_one))
-                .spacing(8.)
-                .horizontal_alignment(HorizontalAlignment::Center),
-            hint(icon).tooltip(icon),
-            folder,
-        ))
-        .spacing(12.),
+    let size = if compact { 76. } else { 100. };
+    let halo = |side: f64, color| {
+        Shape::ellipse()
+            .width(side)
+            .height(side)
+            .fill(color)
+            .horizontal_alignment(CENTER)
+            .vertical_alignment(MID)
+    };
+    let preview = grid((
+        halo(size * 1.65, tone(0xf3f7ff, 0x212a38)),
+        halo(size * 1.32, tone(0xe6efff, 0x293a53)),
+        image_of(info, size),
     ))
+    .horizontal_alignment(CENTER);
+    let meta = |key: &str, value: &str| {
+        vstack((
+            hint(t!(key)).font_size(12.),
+            trimmed(if value.is_empty() { "—" } else { value })
+                .font_size(13.)
+                .max_lines(1)
+                .selectable(),
+        ))
+        .spacing(4.)
+    };
+    let header =
+        grid((heading(t!("PREVIEW")), secondary(folder).grid_column(1))).columns([FILL, AUTO]);
+    let body = vstack((
+        preview,
+        trimmed(info.name())
+            .font_size(20.)
+            .semibold()
+            .horizontal_alignment(CENTER),
+        badge(status),
+        vstack((
+            rounded(change, BLUE),
+            grid((secondary(pick), secondary(restore_one).grid_column(1)))
+                .columns([FILL, FILL])
+                .column_spacing(10.),
+        ))
+        .spacing(10.)
+        .margin(Thickness::xy(0., 6.)),
+        divider(),
+        meta("ICON_SOURCE", icon),
+        meta("SHORTCUT_PATH", info.path()),
+    ))
+    .spacing(if compact { 10. } else { 16. });
+    card(
+        grid((header, scroll_viewer(body).grid_row(1)))
+            .rows([AUTO, FILL])
+            .row_spacing(12.),
+    )
     .into()
 }
 
-pub fn home_content(app: AppState) -> Element {
+fn selection(app: &AppState, items: &[LinkInfo]) -> Element {
+    let paths = items.iter().map(|i| i.path().clone()).collect::<Vec<_>>();
+    let style = primary(t!("STYLE_SELECTED"))
+        .icon(Icon::font("\u{E70F}"))
+        .horizontal_alignment(STRETCH)
+        .on_click({
+            let app = app.clone();
+            move || edit::open_group(&app, paths.clone())
+        });
+    let header = grid((
+        heading(format!("{}  {}", t!("CHECKED"), items.len())),
+        link(t!("CLEAR"))
+            .on_click(app.checked.1.setter(Default::default()))
+            .grid_column(1),
+    ))
+    .columns([FILL, AUTO]);
+    let list = list_view(items.to_vec(), |info, _| {
+        grid((
+            image_of(info, 28.),
+            trimmed(info.name()).vertical_alignment(MID).grid_column(1),
+        ))
+        .columns([AUTO, FILL])
+        .column_spacing(10.)
+        .padding(Thickness::xy(0., 6.))
+    })
+    .selection_mode(SelectionMode::None);
+    card(
+        grid((
+            header,
+            list.grid_row(1),
+            vstack((divider(), hint(t!("STYLE_HINT")), rounded(style, BLUE)))
+                .spacing(12.)
+                .grid_row(2),
+        ))
+        .rows([AUTO, FILL, AUTO])
+        .row_spacing(12.),
+    )
+    .into()
+}
+
+fn batch_bar(app: &AppState, visible: &[LinkInfo], chosen: &[LinkInfo]) -> StackPanel {
+    let scope = if chosen.is_empty() { visible } else { chosen };
+    let scope_label = format!(
+        "{}  {}",
+        if chosen.is_empty() {
+            t!("SCOPE")
+        } else {
+            t!("CHECKED")
+        },
+        scope.len()
+    );
+    let all_checked = chosen.len() == visible.len();
+    let all = link(if all_checked && !visible.is_empty() {
+        t!("CLEAR")
+    } else {
+        t!("SELECT_ALL")
+    })
+    .enabled(!visible.is_empty())
+    .on_click(app.checked.1.setter(if all_checked {
+        Default::default()
+    } else {
+        visible.iter().map(|i| i.path().clone()).collect()
+    }));
+    let bulk = pill(t!("MATCH"))
+        .tooltip(&scope_label)
+        .icon(Icon::font("\u{E895}"))
+        .enabled(!scope.is_empty())
+        .on_click({
+            let app = app.clone();
+            let scope = scope.to_vec();
+            move || match_folder(&app, &scope)
+        });
+    let undo = pill(t!("RESTORE_BATCH"))
+        .tooltip(format!(
+            "{}  {}",
+            t!("TO_PROCESS"),
+            scope.iter().filter(|i| is_managed(i)).count()
+        ))
+        .icon(Icon::font("\u{E7A7}"))
+        .enabled(scope.iter().any(is_managed))
+        .on_click({
+            let app = app.clone();
+            let scope = scope.to_vec();
+            move || restore(&app, &scope, false)
+        });
+    let bar = grid((
+        all,
+        hstack((secondary(bulk), secondary(undo)))
+            .spacing(8.)
+            .grid_column(1),
+    ))
+    .columns([FILL, AUTO])
+    .padding(Thickness::xy(12., 0.));
+    vstack((divider(), bar)).spacing(12.)
+}
+
+pub fn home_content(app: AppState, size: WindowSize) -> Element {
     let query = app.query.0.trim().to_lowercase();
     let visible: Vec<_> = app
         .link_info_map
@@ -205,98 +329,85 @@ pub fn home_content(app: AppState) -> Element {
         .filter(|i| app.checked.0.contains(i.path()))
         .cloned()
         .collect();
-    let scope = if chosen.is_empty() {
-        visible.clone()
-    } else {
-        chosen.clone()
-    };
     let index = app.selected.0.min(count.saturating_sub(1));
-    let side = if !chosen.is_empty() {
-        let paths = chosen.iter().map(|i| i.path().clone()).collect::<Vec<_>>();
-        let style = button(t!("STYLE_SELECTED"))
-            .accent()
-            .icon(Symbol::Edit)
-            .on_click({
-                let app = app.clone();
-                move || edit::open_group(&app, paths.clone())
-            });
-        card(scroll_viewer(
-            vstack((
-                heading(format!("{}  {}", t!("CHECKED"), chosen.len())),
-                hint(t!("STYLE_HINT")),
-                style,
-                button(t!("CLEAR")).on_click(app.checked.1.setter(Default::default())),
-                hint(
-                    chosen
-                        .iter()
-                        .take(10)
-                        .map(|i| i.name().clone())
-                        .collect::<Vec<_>>()
-                        .join("\n"),
-                ),
-            ))
-            .spacing(14.),
-        ))
-        .into()
-    } else if let Some(selected) = visible.get(index) {
-        detail(app.clone(), selected)
-    } else {
-        card(hint(t!("EMPTY"))).into()
-    };
-
-    let filter = ToggleButton::new(t!("MANAGED"), app.changed_only.0).on_checked({
+    let input = search(app.query.0.clone(), t!("SEARCH"), {
         let app = app.clone();
-        move |value: bool| {
-            if value != app.changed_only.0 {
-                app.filter(app.query.0.clone(), value)
+        move |q| {
+            if q != app.query.0 {
+                app.filter(q, app.changed_only.0)
             }
         }
-    });
-    let all = button(if chosen.len() == count && count > 0 {
-        t!("CLEAR")
-    } else {
-        t!("SELECT_ALL")
     })
-    .enabled(count > 0)
-    .on_click(app.checked.1.setter(if chosen.len() == count {
-        Default::default()
+    .width((size.width * 0.27).clamp(216., 380.));
+    let reload = circle("\u{E72C}", t!("REFRESH")).on_click({
+        let app = app.clone();
+        move || app.refresh()
+    });
+    let filter = segments(["ALL", "MANAGED"], app.changed_only.0 as usize, {
+        let app = app.clone();
+        move |i| {
+            if (i == 1) != app.changed_only.0 {
+                app.filter(app.query.0.clone(), i == 1)
+            }
+        }
+    })
+    .width(162.);
+    let header = grid((
+        hstack((
+            secondary(folder_button(app.clone())),
+            hint(format!("{count} {}", t!("ITEMS"))).vertical_alignment(MID),
+        ))
+        .spacing(12.),
+        filter.grid_column(1),
+    ))
+    .columns([FILL, AUTO])
+    .padding(Thickness::xy(14., 0.));
+    let footer = batch_bar(&app, &visible, &chosen);
+    let side = if !chosen.is_empty() {
+        selection(&app, &chosen)
+    } else if let Some(selected) = visible.get(index) {
+        detail(app.clone(), selected, size.height < 680.)
     } else {
-        visible.iter().map(|i| i.path().clone()).collect()
-    }));
-    let reload = button("")
-        .icon(Symbol::Refresh)
-        .tooltip(t!("REFRESH"))
-        .on_click({
-            let app = app.clone();
-            move || app.refresh()
-        });
-    let toolbar = hstack((folder_button(app.clone()), reload, filter, all)).spacing(8.);
-    let bulk = button(t!("MATCH"))
-        .icon(Symbol::RepeatAll)
-        .enabled(!scope.is_empty())
-        .on_click({
-            let app = app.clone();
-            let scope = scope.clone();
-            move || match_folder(&app, &scope)
-        });
-    let scope_count = scope.len();
-    let undo = button(t!("RESTORE_BATCH"))
-        .icon(Symbol::Undo)
-        .enabled(scope.iter().any(is_managed))
-        .on_click({
-            let app = app.clone();
-            move || restore(&app, &scope, false)
-        });
-    let actions = hstack((bulk, undo))
-        .spacing(8.)
-        .horizontal_alignment(HorizontalAlignment::Right)
-        .grid_column(1);
-    let header = grid((toolbar, actions)).columns([GridLength::Star(1.), GridLength::Auto]);
+        card(
+            vstack((
+                tile("\u{E91B}", BLUE).horizontal_alignment(CENTER),
+                heading(t!("CREATE_ICON")).horizontal_alignment(CENTER),
+                hint(t!("DROP_HINT")).horizontal_alignment(CENTER),
+                rounded(
+                    primary(t!("PICK_ICON")).on_click({
+                        let app = app.clone();
+                        move || {
+                            if let Some(icon) = edit::choose_image() {
+                                edit::open_image(&app, icon, vec![])
+                            }
+                        }
+                    }),
+                    BLUE,
+                )
+                .horizontal_alignment(CENTER),
+            ))
+            .spacing(16.)
+            .vertical_alignment(MID),
+        )
+        .into()
+    };
     let list: Element = if count == 0 {
-        hint(t!("NO_RESULTS"))
-            .horizontal_alignment(HorizontalAlignment::Center)
-            .vertical_alignment(VerticalAlignment::Center)
-            .into()
+        let reset: Element = if app.changed_only.0 || !app.query.0.is_empty() {
+            link(t!("RESET_FILTER"))
+                .on_click(move || app.filter(String::new(), false))
+                .into()
+        } else {
+            hint(t!("EMPTY_FOLDER")).into()
+        };
+        vstack((
+            glyph("\u{E721}", 38., muted()),
+            heading(t!("NO_RESULTS")).horizontal_alignment(CENTER),
+            Border::new(reset).horizontal_alignment(CENTER),
+        ))
+        .spacing(12.)
+        .vertical_alignment(MID)
+        .horizontal_alignment(CENTER)
+        .into()
     } else {
         let state = std::rc::Rc::new(app.clone());
         list_view(visible, move |info, _| row(info, &state))
@@ -308,41 +419,16 @@ pub fn home_content(app: AppState) -> Element {
             })
             .into()
     };
-    let list = Border::new(list)
-        .background(ThemeRef::CardBackground)
-        .corner_radius(12.)
-        .padding(4.);
-    let body = grid((list, Border::new(side).grid_column(2))).columns([
-        GridLength::Star(1.),
-        GridLength::Pixel(14.),
-        GridLength::Pixel(268.),
-    ]);
-    let summary = format!(
-        "{}  {}     ·     {}  {}     ·     {}",
-        t!("SHORTCUT"),
-        count,
-        if chosen.is_empty() {
-            t!("SCOPE")
-        } else {
-            t!("CHECKED")
-        },
-        scope_count,
-        t!("DROP_HINT")
-    );
-    grid((
-        header,
-        body.grid_row(1),
-        hint(summary)
-            .grid_row(2)
-            .vertical_alignment(VerticalAlignment::Bottom),
-    ))
-    .with_key("shortcuts")
-    .columns([GridLength::Star(1.)])
-    .rows([
-        GridLength::Pixel(46.),
-        GridLength::Star(1.),
-        GridLength::Pixel(28.),
-    ])
-    .padding(Thickness::xy(18., 14.))
-    .into()
+    let library = card(
+        grid((header, Border::new(list).grid_row(1), footer.grid_row(2)))
+            .rows([AUTO, FILL, AUTO])
+            .row_spacing(12.),
+    )
+    .padding(Thickness::xy(6., 16.));
+    let side_width = (size.width * 0.285).clamp(272., 376.);
+    page(
+        t!("HOME"),
+        hstack((input, rounded(reload, surface()))).spacing(10.),
+        split(library, side, [FILL, GridLength::Pixel(side_width)]),
+    )
 }

@@ -1,73 +1,99 @@
-use super::{edit::edit_content, home::home_content};
+use super::{edit::edit_content, home::home_content, setting, ui::*};
 use crate::AppState;
-
-use std::str::FromStr;
-
 use rust_i18n::t;
-use strum::{AsRefStr, EnumIter, EnumString, IntoEnumIterator};
 use windows_reactor::*;
 
-#[derive(Debug, Default, Clone, Copy, PartialEq, AsRefStr, EnumString, EnumIter)]
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
 pub enum Tag {
     #[default]
     Home,
     Edit,
     Manage,
     Help,
-    #[strum(serialize = "Settings")]
     Setting,
 }
 
-impl Tag {
-    pub fn menu_items() -> Vec<NavViewItem> {
-        Tag::iter()
-            .filter(|tag| tag.ne(&Tag::Setting)) // "Setting" is on navigation bottom
-            .map(|tag| {
-                NavViewItem::new(tag.name())
-                    .tag(tag.as_ref())
-                    .icon(tag.icon())
-            })
-            .collect()
-    }
-
-    pub fn content(&self, app_state: AppState) -> Element {
-        match self {
-            Tag::Home => home_content(app_state),
-            Tag::Edit => edit_content(app_state),
-            Tag::Help => super::setting::help(),
-            Tag::Manage => super::setting::manage(app_state),
-            Tag::Setting => super::setting::settings(app_state),
-        }
-    }
-
-    fn icon(&self) -> Symbol {
-        match self {
-            Tag::Home => Symbol::Home,
-            Tag::Edit => Symbol::Edit,
-            Tag::Manage => Symbol::Manage,
-            Tag::Help => Symbol::Help,
-            Tag::Setting => Symbol::Setting,
-        }
-    }
-
-    fn name(&self) -> String {
-        t!(self.as_ref().to_uppercase()).to_string()
-    }
+fn item(app: &AppState, tag: Tag, compact: bool) -> Border {
+    let (icon, key) = match tag {
+        Tag::Home => ("\u{ECA5}", "HOME"),
+        Tag::Edit => ("\u{E70F}", "EDIT"),
+        Tag::Manage => ("\u{E90F}", "MANAGE"),
+        Tag::Help => ("\u{E897}", "HELP"),
+        Tag::Setting => ("\u{E713}", "SETTINGS"),
+    };
+    let active = tag == app.selected_tag.0;
+    let color = if active { accent() } else { ink() };
+    let symbol = glyph(icon, 20., color);
+    let name = t!(key).to_string();
+    let text = label(&name)
+        .foreground(color)
+        .font_weight(if active { 600 } else { 400 });
+    let content = if compact {
+        vstack((symbol, text.font_size(12.).horizontal_alignment(CENTER)))
+            .spacing(6.)
+            .horizontal_alignment(CENTER)
+    } else {
+        hstack((symbol, text.font_size(15.).vertical_alignment(MID)))
+            .spacing(16.)
+            .padding(Thickness::xy(16., 0.))
+    };
+    let hit = button("")
+        .subtle()
+        .padding(0.)
+        .automation_name(&name)
+        .horizontal_alignment(STRETCH)
+        .vertical_alignment(VerticalAlignment::Stretch)
+        .on_click(app.selected_tag.1.setter(tag));
+    Border::new(grid((content.vertical_alignment(MID), hit)))
+        .corner_radius(16.)
+        .background(if active { tint() } else { Color::transparent() })
+        .height(if compact { 68. } else { 52. })
 }
 
-pub fn navigation_view(app_state: AppState) -> NavigationView {
-    let tag = app_state.selected_tag().0;
-
-    NavigationView::new(Tag::menu_items(), tag.content(app_state.clone()))
-        .back_button_visible(false)
-        .pane_toggle_button_visible(false)
-        .pane_display_mode(NavigationViewPaneDisplayMode::Top)
-        .selected_tag(tag.as_ref())
-        .on_selection_changed(move |tag: String| {
-            let click_tag = Tag::from_str(&tag)
-                .inspect_err(|e| log::error!("{e}"))
-                .unwrap_or_default();
-
-            app_state.selected_tag().1.call(click_tag);
+pub fn navigation_view(app: AppState, size: WindowSize) -> Element {
+    let compact = size.width < 1030.;
+    let brand = tile("\u{E71B}", BLUE);
+    let logo: Element = if compact {
+        brand.horizontal_alignment(CENTER).into()
+    } else {
+        hstack((brand, heading("LinkEcho").font_size(22.)))
+            .spacing(11.)
+            .padding(Thickness::xy(10., 0.))
+            .into()
+    };
+    let nav = |tag| item(&app, tag, compact);
+    let rail = grid((
+        Border::new(logo).vertical_alignment(MID),
+        vstack((nav(Tag::Home), nav(Tag::Edit), nav(Tag::Manage)))
+            .spacing(6.)
+            .grid_row(1),
+        vstack((nav(Tag::Help), nav(Tag::Setting)))
+            .spacing(4.)
+            .grid_row(2),
+    ))
+    .rows([GridLength::Pixel(48.), FILL, AUTO])
+    .row_spacing(18.);
+    let key = format!("{:?}", app.selected_tag.0);
+    let page = match app.selected_tag.0 {
+        Tag::Home => home_content(app, size),
+        Tag::Edit => edit_content(app),
+        Tag::Manage => setting::manage(app),
+        Tag::Help => setting::help(),
+        Tag::Setting => setting::settings(app),
+    };
+    let width = if compact {
+        80.
+    } else {
+        (size.width * 0.16).clamp(166., 210.)
+    };
+    grid((rail, Border::new(page).with_key(key).grid_column(1)))
+        .columns([GridLength::Pixel(width), FILL])
+        .column_spacing(if compact { 14. } else { 24. })
+        .padding(Thickness {
+            left: 16.,
+            top: 8.,
+            right: 22.,
+            bottom: 22.,
         })
+        .into()
 }

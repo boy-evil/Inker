@@ -1,4 +1,4 @@
-> **Version 2.0** uses a native Windows interface. Select shortcuts on the left, then customize or restore them. Check multiple rows to apply a shared style. With no rows checked, matching and restoring use the filtered list. Only LinkEcho icons qualify for batch restore. Keep generated ICO and JSON files in `%LOCALAPPDATA%\LinkEcho\Icons` with the original resources available. Tools includes app shortcut creation and arrow settings. The material below documents the earlier UI. The current editor accepts HEX colors and presets. Legacy command-line flags and EXE modification are not included.
+> **Version 2.0** uses a native Windows interface inspired by [Miuix](https://compose-miuix-ui.github.io/miuix/). The navigation rail collapses in narrow windows. Select a shortcut in the list to preview, customize or restore it in the right pane. The two circles above the editor preview switch the canvas between light and dark without changing the exported icon. Check multiple rows to apply a shared style. With no rows checked, matching and restoring use the filtered list. Only LinkEcho icons qualify for batch restore. Keep generated ICO and JSON files in `%LOCALAPPDATA%\LinkEcho\Icons` with the original resources available. Tools includes app shortcut creation and arrow settings. The material below documents the earlier UI. The current editor accepts HEX colors and presets. Legacy command-line flags and EXE modification are not included.
 
 ![image](screenshots/app.png)
 
@@ -207,5 +207,3 @@ CSS UI: [UIVERSE](https://uiverse.io/)
       <br>
     </p>
 </p>
-
-

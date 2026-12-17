@@ -144,8 +144,8 @@ STYLE_HINT:
   en: "Previewing the first item. Each shortcut keeps its own image and receives the same edits."
   zh: "预览第一项。应用后，每个快捷方式保留各自的图案，使用相同的编辑参数。"
 CLEAR:
-  en: "Clear selection"
-  zh: "取消全选"
+  en: "Deselect"
+  zh: "取消选择"
 EMPTY:
   en: "Select a shortcut to preview and edit it."
   zh: "选择快捷方式后，在这里预览和编辑。"
@@ -177,19 +177,19 @@ BACKGROUND:
   en: "Background"
   zh: "背景"
 TRANSFORM:
-  en: "Rotate and move"
+  en: "Transform"
   zh: "旋转与位置"
 TRANSPARENT:
-  en: "Transparent"
+  en: "None"
   zh: "透明"
 SOLID:
   en: "Solid"
   zh: "纯色"
 LINEAR:
-  en: "Linear gradient"
+  en: "Linear"
   zh: "线性渐变"
 RADIAL:
-  en: "Radial gradient"
+  en: "Radial"
   zh: "径向渐变"
 COLOR:
   en: "Color · HEX"
@@ -219,7 +219,7 @@ OFFSET_Y:
   en: "Vertical offset"
   zh: "垂直偏移"
 EDIT_TIP:
-  en: "Choose Background to add a fill or gradient. Use Rotate and move to position the icon."
+  en: "Choose Background to add a fill or gradient. Use Transform to position the icon."
   zh: "切换到「背景」添加底色或渐变，在「旋转与位置」中调整图案。"
 RESET:
   en: "Reset"
@@ -270,7 +270,7 @@ HIDE_ARROW:
   en: "Hide arrows"
   zh: "隐藏箭头"
 SHOW_ARROW:
-  en: "Restore arrows"
+  en: "Show arrows"
   zh: "恢复箭头"
 LOAD_APPS:
   en: "Load apps"
@@ -323,3 +323,45 @@ RESTORE_HELP:
 TOOLS_HELP:
   en: "Open Tools, load apps, search by name and click Create. Choose a destination folder. Public desktop or system folders may require administrator rights."
   zh: "进入「工具」载入应用，搜索名称后点击「创建」并选择文件夹。写入公共桌面或系统目录时可能需要管理员权限。"
+ALL:
+  en: "All"
+  zh: "全部"
+ITEMS:
+  en: "items"
+  zh: "项"
+PREVIEW:
+  en: "Preview"
+  zh: "图标预览"
+ICON_SOURCE:
+  en: "Icon source"
+  zh: "图标来源"
+SHORTCUT_PATH:
+  en: "Shortcut path"
+  zh: "快捷方式路径"
+NO_PREVIEW:
+  en: "Preview unavailable"
+  zh: "无法预览此图标"
+RESET_FILTER:
+  en: "Clear filters"
+  zh: "清除筛选"
+EMPTY_FOLDER:
+  en: "Try a different folder."
+  zh: "请尝试切换文件夹"
+LANGUAGE:
+  en: "Language"
+  zh: "界面语言"
+COLOR_MODE:
+  en: "Theme"
+  zh: "主题模式"
+NO_APPS:
+  en: "No matching apps"
+  zh: "没有匹配的应用"
+ZH_NAME:
+  en: "简体中文"
+  zh: "简体中文"
+EN_NAME:
+  en: "English"
+  zh: "English"
+TRANSPARENT_HINT:
+  en: "The background is transparent. Choose a color or gradient, then reduce the icon size to reveal the background."
+  zh: "当前背景透明。选择纯色或渐变后，可在「图标」中缩小图案以露出背景。"

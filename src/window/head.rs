@@ -1,42 +1,34 @@
-use super::navigation::Tag;
+use super::{navigation::Tag, ui::*};
 use crate::AppState;
 use rust_i18n::t;
 use windows_reactor::*;
 
-pub fn head_view(cx: &mut RenderCx, app: AppState) -> TitleBar {
-    let dark = matches!(cx.use_color_scheme(), ColorScheme::Dark);
-    let home = app.selected_tag.0 == Tag::Home;
-    let mut title = TitleBar::new("LinkEcho")
-        .tall(true)
+pub fn change_theme(set: &SetState<RequestedTheme>, theme: RequestedTheme) {
+    set.call(theme);
+    set_requested_theme(theme);
+}
+
+pub fn head_view(app: &AppState) -> TitleBar {
+    let dark = current_color_scheme() == ColorScheme::Dark;
+    let back = app.selected_tag.0 != Tag::Home && app.progress.0 == super::actions::Progress::Idle;
+    let set = app.theme.1.clone();
+    TitleBar::new("")
         .footer(
-            button(if dark { "\u{E706}" } else { "\u{E708}" })
-                .font_family("Segoe MDL2 Assets")
-                .width(38.)
-                .height(34.)
-                .padding(0.)
-                .tooltip(t!("THEME"))
+            circle(if dark { "\u{E706}" } else { "\u{E708}" }, t!("THEME"))
+                .background(Color::transparent())
+                .height(30.)
                 .on_click(move || {
-                    set_requested_theme(if dark {
-                        RequestedTheme::Light
-                    } else {
-                        RequestedTheme::Dark
-                    })
+                    change_theme(
+                        &set,
+                        if dark {
+                            RequestedTheme::Light
+                        } else {
+                            RequestedTheme::Dark
+                        },
+                    )
                 }),
         )
-        .back_button_visible(!home)
-        .back_button_enabled(!home)
-        .on_back_requested(app.selected_tag.1.setter(Tag::Home));
-    if home {
-        title = title.content(
-            text_box(app.query.0.clone())
-                .placeholder_text(t!("SEARCH"))
-                .min_width(190.)
-                .on_text_changed(move |q: String| {
-                    if q != app.query.0 {
-                        app.filter(q, app.changed_only.0)
-                    }
-                }),
-        );
-    }
-    title
+        .back_button_visible(back)
+        .back_button_enabled(back)
+        .on_back_requested(app.selected_tag.1.setter(Tag::Home))
 }

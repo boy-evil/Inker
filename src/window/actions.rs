@@ -62,12 +62,20 @@ pub fn progress_view(progress: &Progress) -> Element {
         Progress::Working(i, n) => (*i, *n),
         _ => (1, 1),
     };
-    vstack((
-        super::heading(format!("{}   {i} / {n}", t!("WORKING"))),
-        ProgressBar::new(i as f64).range(0., n as f64),
-    ))
-    .spacing(16.)
-    .width(360.)
+    use super::ui::*;
+    card(
+        vstack((
+            grid((
+                heading(t!("WORKING")),
+                badge(format!("{i} / {n}")).grid_column(1),
+            ))
+            .columns([FILL, AUTO]),
+            ProgressBar::new(i as f64).range(0., n as f64),
+        ))
+        .spacing(20.),
+    )
+    .padding(28.)
+    .width(420.)
     .horizontal_alignment(HorizontalAlignment::Center)
     .vertical_alignment(VerticalAlignment::Center)
     .into()

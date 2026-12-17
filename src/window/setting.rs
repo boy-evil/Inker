@@ -1,4 +1,4 @@
-use super::{actions::*, card, heading, hint, navigation::Tag};
+use super::{actions::*, navigation::Tag, ui::*};
 use crate::{AppState, link::library, script::shortcut_arrow};
 use anyhow::Result as AppResult;
 use rust_i18n::t;
@@ -61,45 +61,57 @@ pub fn manage(app: AppState) -> Element {
         .values()
         .filter(|i| is_managed(i))
         .count();
-    let view = button(t!("VIEW_CHANGED")).icon(Symbol::Pictures).on_click({
+    let view = pill(t!("VIEW_CHANGED")).on_click({
         let app = app.clone();
         move || {
             app.filter(String::new(), true);
             app.selected_tag.1.call(Tag::Home)
         }
     });
-    let dir = button(t!("OPEN_STORE")).icon(Symbol::Folder).on_click(|| {
-        if let Err(e) = open_store() {
-            error(e)
-        }
-    });
+    let dir = pill(t!("OPEN_STORE"))
+        .icon(Icon::font("\u{E8B7}"))
+        .on_click(|| {
+            if let Err(e) = open_store() {
+                error(e)
+            }
+        });
+
     let library = card(
         vstack((
-            heading(format!("{}   {count}", t!("MANAGED"))),
+            hstack((
+                tile("\u{E8B7}", BLUE),
+                heading(t!("MANAGED")),
+                badge(count.to_string()),
+            ))
+            .spacing(12.),
             hint(t!("STORE_HINT")),
-            hstack((view, dir)).spacing(8.),
+            grid((secondary(view), secondary(dir).grid_column(1)))
+                .columns([FILL, FILL])
+                .column_spacing(10.),
         ))
-        .spacing(10.),
+        .spacing(16.),
     );
     let arrows = card(
         vstack((
-            heading(t!("ARROWS")),
+            hstack((tile("\u{E8A7}", hex(0xff9638)), heading(t!("ARROWS")))).spacing(12.),
             hint(t!("ARROW_WARNING")),
-            hstack((
-                button(t!("HIDE_ARROW")).on_click(|| arrow(true)),
-                button(t!("SHOW_ARROW")).on_click(|| arrow(false)),
+            grid((
+                secondary(pill(t!("HIDE_ARROW")).on_click(|| arrow(true))),
+                secondary(pill(t!("SHOW_ARROW")).on_click(|| arrow(false))).grid_column(1),
             ))
-            .spacing(8.),
+            .columns([FILL, FILL])
+            .column_spacing(10.),
         ))
-        .spacing(10.),
+        .spacing(16.),
     );
-    let tools = scroll_viewer(vstack((library, arrows)).spacing(14.));
-    let load = button(if app.apps.0.is_empty() {
-        t!("LOAD_APPS")
-    } else {
+    let tools = scroll_viewer(vstack((library, arrows)).spacing(16.));
+    let loaded = !app.apps.0.is_empty();
+    let load = primary(if loaded {
         t!("REFRESH")
+    } else {
+        t!("LOAD_APPS")
     })
-    .icon(Symbol::AllApps)
+    .icon(Icon::font(if loaded { "\u{E72C}" } else { "\u{E71D}" }))
     .on_click({
         let set = app.apps.1.clone();
         move || match library::installed_apps() {
@@ -107,62 +119,95 @@ pub fn manage(app: AppState) -> Element {
             Err(e) => error(e),
         }
     });
-    let query = app.app_query.0.to_lowercase();
-    let search = text_box(app.app_query.0.clone())
-        .placeholder_text(t!("SEARCH_APPS"))
-        .on_text_changed(app.app_query.1);
-    let items = app
-        .apps
-        .0
-        .into_iter()
-        .filter(|(name, _)| name.to_lowercase().contains(&query))
-        .collect();
-    let list = list_view(items, |(name, id): &(String, String), _| {
-        let name = name.clone();
-        let id = id.clone();
-        grid((
-            text_block(&name)
-                .text_trimming(TextTrimming::CharacterEllipsis)
-                .vertical_alignment(VerticalAlignment::Center),
-            button(t!("CREATE"))
-                .icon(Symbol::Add)
-                .on_click(move || create(&name, &id))
-                .grid_column(1),
+    let apps = if loaded {
+        let query = app.app_query.0.trim().to_lowercase();
+        let input = search(app.app_query.0.clone(), t!("SEARCH_APPS"), move |q| {
+            app.app_query.1.call(q)
+        })
+        .background(soft());
+        let items: Vec<_> = app
+            .apps
+            .0
+            .into_iter()
+            .filter(|(name, _)| name.to_lowercase().contains(&query))
+            .collect();
+        let header = grid((
+            heading(t!("APP_SHORTCUT")),
+            rounded(load, BLUE).grid_column(1),
         ))
-        .columns([GridLength::Star(1.), GridLength::Auto])
-        .padding(Thickness::xy(2., 4.))
-    })
-    .selection_mode(SelectionMode::None);
-    let apps = card(
-        grid((
+        .columns([FILL, AUTO]);
+        let list: Element = if items.is_empty() {
+            hint(t!("NO_APPS"))
+                .horizontal_alignment(CENTER)
+                .vertical_alignment(MID)
+                .into()
+        } else {
+            list_view(items, |(name, id): &(String, String), _| {
+                let name = name.clone();
+                let id = id.clone();
+                grid((
+                    trimmed(&name).vertical_alignment(MID),
+                    link(t!("CREATE"))
+                        .icon(Icon::font("\u{E710}"))
+                        .on_click(move || create(&name, &id))
+                        .grid_column(1),
+                ))
+                .columns([FILL, AUTO])
+                .padding(Thickness::xy(0., 6.))
+            })
+            .selection_mode(SelectionMode::None)
+            .into()
+        };
+        card(
+            grid((header, input.grid_row(1), Border::new(list).grid_row(2)))
+                .rows([AUTO, AUTO, FILL])
+                .row_spacing(14.),
+        )
+    } else {
+        card(
             vstack((
-                heading(t!("APP_SHORTCUT")),
-                hint(t!("APPS_HINT")),
-                load,
-                search,
+                Border::new(glyph("\u{E71D}", 32., accent()))
+                    .background(tint())
+                    .width(76.)
+                    .height(76.)
+                    .corner_radius(24.)
+                    .horizontal_alignment(CENTER),
+                heading(t!("APP_SHORTCUT")).horizontal_alignment(CENTER),
+                hint(t!("APPS_HINT")).horizontal_alignment(CENTER),
+                rounded(load, BLUE).horizontal_alignment(CENTER),
             ))
-            .spacing(10.),
-            list.grid_row(1),
-        ))
-        .rows([GridLength::Auto, GridLength::Star(1.)]),
+            .spacing(16.)
+            .vertical_alignment(MID),
+        )
+    };
+    page(
+        t!("MANAGE"),
+        Element::Empty,
+        split(tools, apps, [FILL, GridLength::Star(1.16)]),
     )
-    .grid_column(2);
-    grid((tools, apps))
-        .with_key("tools")
-        .rows([GridLength::Star(1.)])
-        .columns([
-            GridLength::Star(1.),
-            GridLength::Pixel(14.),
-            GridLength::Star(1.),
-        ])
-        .padding(16.)
-        .into()
+}
+
+fn preference(title: &str, control: impl Into<Element>) -> Grid {
+    grid((
+        label(t!(title))
+            .font_size(16.)
+            .wrap()
+            .vertical_alignment(MID),
+        Border::new(control).vertical_alignment(MID).grid_column(1),
+    ))
+    .columns([FILL, AUTO])
+    .column_spacing(14.)
+    .min_height(48.)
 }
 
 pub fn settings(app: AppState) -> Element {
-    let matching = CheckBox::new(app.partial.0)
-        .content(t!("PARTIAL"))
-        .on_checked({
+    let matching = ToggleSwitch::new(app.partial.0)
+        .on_content("")
+        .off_content("")
+        .min_width(0.)
+        .width(52.)
+        .automation_name(t!("PARTIAL"))
+        .on_toggled({
             let set = app.partial.1;
             move |v: bool| {
                 if v != app.partial.0 {
@@ -173,65 +218,83 @@ pub fn settings(app: AppState) -> Element {
                 }
             }
         });
-    let theme = hstack((
-        button(t!("LIGHT")).on_click(|| set_requested_theme(RequestedTheme::Light)),
-        button(t!("DARK")).on_click(|| set_requested_theme(RequestedTheme::Dark)),
-        button(t!("SYSTEM")).on_click(|| set_requested_theme(RequestedTheme::Default)),
-    ))
-    .spacing(8.);
-    let lang = ComboBox::new(["简体中文", "English"])
-        .selected_index(if rust_i18n::locale().starts_with("zh") {
-            0
-        } else {
-            1
-        })
-        .on_selection_changed(move |v: i32| {
-            if v >= 0 {
-                let locale = if v == 0 { "zh" } else { "en" };
-                if &*rust_i18n::locale() != locale {
-                    rust_i18n::set_locale(locale);
-                    app.revision.1.call(app.revision.0 + 1);
-                }
+    let modes = [
+        RequestedTheme::Light,
+        RequestedTheme::Dark,
+        RequestedTheme::Default,
+    ];
+    let current = modes.iter().position(|m| *m == app.theme.0).unwrap_or(2);
+    let theme = segments(["LIGHT", "DARK", "SYSTEM"], current, move |i| {
+        super::head::change_theme(&app.theme.1, modes[i])
+    })
+    .width(288.);
+    let lang = segments(
+        ["ZH_NAME", "EN_NAME"],
+        usize::from(!rust_i18n::locale().starts_with("zh")),
+        move |i| {
+            let locale = if i == 0 { "zh" } else { "en" };
+            if &*rust_i18n::locale() != locale {
+                rust_i18n::set_locale(locale);
+                app.revision.1.call(app.revision.0 + 1);
             }
-        });
-    scroll_viewer(
-        vstack((
-            card(
-                vstack((
-                    heading(t!("APPEARANCE")),
-                    hint(t!("SESSION_HINT")),
-                    theme,
-                    lang,
-                ))
-                .spacing(12.),
-            ),
-            card(vstack((heading(t!("MATCH")), matching, hint(t!("MATCH_HINT")))).spacing(10.)),
-        ))
-        .padding(18.)
-        .spacing(14.),
+        },
     )
-    .into()
+    .width(204.);
+    let appearance = card(
+        vstack((
+            preference("COLOR_MODE", theme),
+            divider(),
+            preference("LANGUAGE", lang),
+        ))
+        .spacing(12.),
+    );
+    let matching =
+        card(vstack((preference("PARTIAL", matching), hint(t!("MATCH_HINT")))).spacing(4.));
+    let content = vstack((
+        hint(t!("APPEARANCE")).semibold(),
+        appearance,
+        hint(t!("SESSION_HINT")),
+        hint(t!("MATCH")).semibold().margin(Thickness {
+            top: 14.,
+            ..0.0.into()
+        }),
+        matching,
+    ))
+    .spacing(12.)
+    .max_width(900.)
+    .horizontal_alignment(STRETCH);
+    page(t!("SETTINGS"), Element::Empty, scroll_viewer(content))
 }
 
 pub fn help() -> Element {
     let topics = [
-        ("QUICK", "QUICK_HELP"),
-        ("MATCH", "MATCH_HELP"),
-        ("RESTORE", "RESTORE_HELP"),
-        ("APP_SHORTCUT", "TOOLS_HELP"),
+        ("QUICK", "QUICK_HELP", "\u{E70F}", BLUE),
+        ("MATCH", "MATCH_HELP", "\u{E895}", hex(0x27b87d)),
+        ("RESTORE", "RESTORE_HELP", "\u{E7A7}", hex(0xff9638)),
+        ("APP_SHORTCUT", "TOOLS_HELP", "\u{E71D}", hex(0x8d72ef)),
     ];
-    let items: Vec<Element> = topics
-        .iter()
-        .map(|(title, detail)| {
+    let items = topics
+        .into_iter()
+        .map(|(title, key, icon, color)| {
             card(
-                vstack((
-                    text_block(t!(*title)).font_size(16.).semibold(),
-                    text_block(t!(*detail)).wrap(),
+                grid((
+                    tile(icon, color).vertical_alignment(VerticalAlignment::Top),
+                    vstack((
+                        heading(t!(title)),
+                        hint(t!(key)).font_size(14.).selectable(),
+                    ))
+                    .spacing(8.)
+                    .grid_column(1),
                 ))
-                .spacing(6.),
+                .columns([AUTO, FILL])
+                .column_spacing(16.),
             )
             .into()
         })
-        .collect();
-    scroll_viewer(vstack(items).padding(18.).spacing(12.)).into()
+        .collect::<Vec<Element>>();
+    page(
+        t!("HELP"),
+        hint(format!("LinkEcho   {}", env!("CARGO_PKG_VERSION"))),
+        scroll_viewer(vstack(items).spacing(14.)),
+    )
 }

@@ -1,4 +1,4 @@
-use super::{actions::*, card, heading, hint, navigation::Tag};
+use super::{actions::*, navigation::Tag, ui::*};
 use crate::{
     AppState,
     image::{design::Design, icon::IconImage, surface::ImageSurfaceContext},
@@ -22,6 +22,7 @@ pub struct CustomIcon {
     style: Design,
     tab: i32,
     common_source: bool,
+    dark_canvas: Option<bool>,
 }
 
 pub fn open_image(app: &AppState, icon: IconImage, paths: Vec<String>) {
@@ -170,92 +171,110 @@ fn save_as(icon: &IconImage) -> EditResult<()> {
 }
 
 fn controls(draft: &CustomIcon, set: SetState<CustomIcon>) -> Element {
-    let tabs = hstack(
-        [t!("FOREGROUND"), t!("BACKGROUND"), t!("TRANSFORM")]
-            .into_iter()
-            .enumerate()
-            .map(|(index, title)| {
-                let tab = index as i32;
-                let action = button(title)
-                    .with_key(format!("tab-{tab}-{}", draft.tab))
-                    .on_click(set.setter(CustomIcon {
-                        tab,
-                        ..draft.clone()
-                    }));
-                if draft.tab == tab {
-                    action.accent().into()
-                } else {
-                    action.into()
-                }
-            })
-            .collect::<Vec<Element>>(),
-    )
-    .spacing(6.);
+    let tabs = segments(
+        ["FOREGROUND", "BACKGROUND", "TRANSFORM"],
+        draft.tab as usize,
+        {
+            let set = set.clone();
+            let draft = draft.clone();
+            move |tab| {
+                set.call(CustomIcon {
+                    tab: tab as i32,
+                    ..draft.clone()
+                })
+            }
+        },
+    );
     let mut fields: Vec<Element> = vec![];
     let style = &draft.style;
     macro_rules! slider {
         ($field:ident,$label:literal,$unit:literal,$min:expr,$max:expr) => {{
             let set = set.clone();
             let d = draft.clone();
+            let header = grid((
+                label(t!($label)).vertical_alignment(MID),
+                badge(format!("{}{}", style.$field, $unit)).grid_column(1),
+            ))
+            .columns([FILL, AUTO]);
             fields.push(
-                Slider::new(style.$field as f64)
-                    .range($min, $max)
-                    .step(1.)
-                    .header(format!("{}   {}{}", t!($label), style.$field, $unit))
-                    .on_value_changed(move |v: f64| {
-                        let mut next = d.clone();
-                        next.style.$field = v.round() as i32;
-                        if next != d {
-                            set.call(next)
-                        }
-                    })
-                    .into(),
+                vstack((
+                    header,
+                    Slider::new(style.$field as f64)
+                        .automation_name(t!($label))
+                        .range($min, $max)
+                        .step(1.)
+                        .on_value_changed(move |v: f64| {
+                            let mut next = d.clone();
+                            next.style.$field = v.round() as i32;
+                            if next != d {
+                                set.call(next)
+                            }
+                        }),
+                ))
+                .spacing(4.)
+                .into(),
             );
         }};
     }
     match draft.tab {
         1 => {
             fields.push(
-                ComboBox::new([t!("TRANSPARENT"), t!("SOLID"), t!("LINEAR"), t!("RADIAL")])
-                    .selected_index(style.fill)
-                    .horizontal_alignment(HorizontalAlignment::Stretch)
-                    .on_selection_changed({
+                segments(
+                    ["TRANSPARENT", "SOLID", "LINEAR", "RADIAL"],
+                    style.fill as usize,
+                    {
                         let set = set.clone();
                         let d = draft.clone();
-                        move |v: i32| {
-                            if v >= 0 && v != d.style.fill {
-                                let mut next = d.clone();
-                                next.style.fill = v;
-                                set.call(next)
-                            }
+                        move |i| {
+                            let mut next = d.clone();
+                            next.style.fill = i as i32;
+                            set.call(next)
                         }
-                    })
-                    .into(),
+                    },
+                )
+                .into(),
             );
+            if style.fill == 0 {
+                fields.push(hint(t!("TRANSPARENT_HINT")).into());
+            }
             if style.fill > 0 {
                 let mut colors: Vec<Element> = Vec::new();
                 for i in 0..if style.fill == 1 { 1 } else { 2 } {
                     let d = draft.clone();
                     let set = set.clone();
+                    let name = if i == 0 { t!("COLOR") } else { t!("END_COLOR") };
+                    let input = text_box(if i == 0 { &style.start } else { &style.end })
+                        .automation_name(name.as_ref())
+                        .border_thickness(0.0.into())
+                        .background(Color::transparent())
+                        .height(36.)
+                        .on_text_changed(move |v: String| {
+                            let mut next = d.clone();
+                            if i == 0 {
+                                next.style.start = v
+                            } else {
+                                next.style.end = v
+                            }
+                            if next != d {
+                                set.call(next)
+                            }
+                        });
                     colors.push(
-                        text_box(if i == 0 { &style.start } else { &style.end })
-                            .header(if i == 0 { t!("COLOR") } else { t!("END_COLOR") })
-                            .width(135.)
-                            .on_text_changed(move |v: String| {
-                                let mut next = d.clone();
-                                if i == 0 {
-                                    next.style.start = v
-                                } else {
-                                    next.style.end = v
-                                }
-                                if next != d {
-                                    set.call(next)
-                                }
-                            })
-                            .into(),
+                        vstack((
+                            hint(name),
+                            Border::new(input).corner_radius(12.).background(soft()),
+                        ))
+                        .spacing(6.)
+                        .grid_column(i)
+                        .into(),
                     );
                 }
-                fields.push(hstack(colors).spacing(10.).into());
+                fields.push(
+                    grid(colors)
+                        .columns([FILL, FILL])
+                        .column_spacing(10.)
+                        .into(),
+                );
                 let swatches: Vec<Element> = [
                     (0x4578f2, 0x8b5cf6),
                     (0xff8a42, 0xe64175),
@@ -269,15 +288,27 @@ fn controls(draft: &CustomIcon, set: SetState<CustomIcon>) -> Element {
                     let mut next = draft.clone();
                     next.style.start = format!("#{a:06X}");
                     next.style.end = format!("#{b:06X}");
-                    let color = Color::rgb((a >> 16) as u8, (a >> 8) as u8, a as u8);
-                    button("")
-                        .width(36.)
-                        .height(26.)
-                        .padding(0.)
-                        .background(color)
-                        .tooltip(format!("#{a:06X} · #{b:06X}"))
-                        .on_click(set.setter(next))
-                        .into()
+                    let selected = style.start.eq_ignore_ascii_case(&next.style.start)
+                        && (style.fill == 1 || style.end.eq_ignore_ascii_case(&next.style.end));
+                    let name = if style.fill == 1 {
+                        next.style.start.clone()
+                    } else {
+                        format!("#{a:06X} · #{b:06X}")
+                    };
+                    rounded(
+                        button("")
+                            .subtle()
+                            .width(32.)
+                            .height(32.)
+                            .padding(0.)
+                            .automation_name(&name)
+                            .tooltip(name)
+                            .on_click(set.setter(next)),
+                        hex(a),
+                    )
+                    .border_brush(if selected { accent() } else { soft() })
+                    .border_thickness(if selected { 2.0.into() } else { 1.0.into() })
+                    .into()
                 })
                 .collect();
                 fields.push(hstack(swatches).spacing(8.).into());
@@ -300,7 +331,7 @@ fn controls(draft: &CustomIcon, set: SetState<CustomIcon>) -> Element {
             fields.push(hint(t!("EDIT_TIP")).into());
         }
     }
-    let reset = button(t!("RESET"))
+    let reset = link(t!("RESET"))
         .icon(Symbol::Undo)
         .on_click(set.setter(CustomIcon {
             style: Design::default(),
@@ -315,8 +346,8 @@ fn controls(draft: &CustomIcon, set: SetState<CustomIcon>) -> Element {
     .columns([GridLength::Star(1.), GridLength::Auto]);
     let panel = vstack(fields)
         .with_key(format!("options-{}-{}", draft.tab, style.fill))
-        .spacing(10.)
-        .margin(Thickness::xy(0., 10.));
+        .spacing(16.)
+        .margin(Thickness::xy(2., 18.));
     card(
         grid((title, tabs.grid_row(1), scroll_viewer(panel).grid_row(2))).rows([
             GridLength::Pixel(46.),
@@ -324,58 +355,90 @@ fn controls(draft: &CustomIcon, set: SetState<CustomIcon>) -> Element {
             GridLength::Star(1.),
         ]),
     )
-    .grid_column(2)
     .into()
 }
 
 pub fn edit_content(app: AppState) -> Element {
     let (draft, set) = app.custom_icon();
-    let select = button(t!("PICK_SHORTCUT")).icon(Symbol::Folder).on_click({
-        let app = app.clone();
-        move || match pick_shortcut() {
-            Ok(Some(path)) => open_shortcut(&app, &path),
-            Ok(None) => (),
-            Err(e) => error(e),
-        }
-    });
-    let image_button = button(t!("PICK_ICON")).icon(Symbol::Pictures).on_click({
-        let draft = draft.clone();
-        let set = set.clone();
-        move || {
-            if let Some(icon) = choose_image() {
-                set.call(CustomIcon {
-                    source: Some(Rc::new(icon)),
-                    common_source: true,
-                    ..draft.clone()
-                })
+    let select = pill(t!("PICK_SHORTCUT"))
+        .icon(Icon::font("\u{E8B7}"))
+        .on_click({
+            let app = app.clone();
+            move || match pick_shortcut() {
+                Ok(Some(path)) => open_shortcut(&app, &path),
+                Ok(None) => (),
+                Err(e) => error(e),
             }
-        }
-    });
-    let buttons = hstack((select, image_button))
-        .spacing(8.)
-        .horizontal_alignment(HorizontalAlignment::Center);
+        });
+    let image_button = primary(t!("PICK_ICON"))
+        .icon(Icon::font("\u{E91B}"))
+        .on_click({
+            let draft = draft.clone();
+            let set = set.clone();
+            move || {
+                if let Some(icon) = choose_image() {
+                    set.call(CustomIcon {
+                        source: Some(Rc::new(icon)),
+                        common_source: true,
+                        ..draft.clone()
+                    })
+                }
+            }
+        });
     let Some(source) = &draft.source else {
-        return card(
-            vstack((
-                heading(t!("CREATE_ICON")),
-                hint(t!("EDIT_HINT")),
-                buttons,
-                hint(t!("DROP_HINT")),
-            ))
-            .spacing(18.)
-            .margin(20.),
-        )
-        .vertical_alignment(VerticalAlignment::Center)
-        .horizontal_alignment(HorizontalAlignment::Center)
-        .into();
+        let choices = hstack((secondary(select), rounded(image_button, BLUE)))
+            .spacing(12.)
+            .horizontal_alignment(CENTER);
+        let art = grid((
+            Shape::ellipse().width(122.).height(122.).fill(tint()),
+            Border::new(glyph("\u{E91B}", 40., WHITE))
+                .width(76.)
+                .height(76.)
+                .background(BLUE)
+                .corner_radius(23.)
+                .vertical_alignment(MID)
+                .horizontal_alignment(CENTER),
+            Border::new(glyph("\u{E710}", 16., WHITE))
+                .width(34.)
+                .height(34.)
+                .corner_radius(18.)
+                .background(hex(0x25bc86))
+                .border_brush(surface())
+                .border_thickness(3.0.into())
+                .horizontal_alignment(HorizontalAlignment::Right)
+                .vertical_alignment(VerticalAlignment::Bottom)
+                .margin(9.),
+        ))
+        .horizontal_alignment(CENTER);
+        let empty = vstack((
+            art,
+            heading(t!("CREATE_ICON"))
+                .font_size(24.)
+                .horizontal_alignment(CENTER),
+            hint(t!("EDIT_HINT"))
+                .font_size(15.)
+                .horizontal_alignment(CENTER),
+            choices,
+            hint("ICO   PNG   SVG   BMP   WEBP   TIFF   EXE")
+                .font_size(12.)
+                .horizontal_alignment(CENTER),
+        ))
+        .spacing(18.)
+        .vertical_alignment(MID);
+        return page(
+            t!("EDIT"),
+            hint(t!("DROP_HINT")),
+            card(scroll_viewer(empty)),
+        );
     };
+    let buttons = hstack((rounded(select, surface()), rounded(image_button, BLUE))).spacing(10.);
     let render = source
         .design(&draft.style)
         .and_then(|icon| Ok((preview(&icon)?, Rc::new(icon))));
     let right = controls(&draft, set.clone());
     let target = match draft.paths.len() {
         0 => t!("NO_SHORTCUT").to_string(),
-        1 => draft.paths[0].clone(),
+        1 => file_name(&draft.paths[0]).to_owned(),
         n => format!(
             "{}  {n} · {}",
             if draft.common_source {
@@ -386,16 +449,55 @@ pub fn edit_content(app: AppState) -> Element {
             file_name(&draft.paths[0])
         ),
     };
+    let dark = draft
+        .dark_canvas
+        .unwrap_or(current_color_scheme() == ColorScheme::Dark);
+    let canvas = if dark { hex(0x30333b) } else { hex(0xf0f3f9) };
+    let swatch = |is_dark: bool| {
+        let name = if is_dark { t!("DARK") } else { t!("LIGHT") };
+        let background = if is_dark { hex(0x30333b) } else { WHITE };
+        rounded(
+            button("")
+                .subtle()
+                .width(26.)
+                .height(26.)
+                .padding(0.)
+                .automation_name(name.as_ref())
+                .tooltip(name)
+                .on_click(set.setter(CustomIcon {
+                    dark_canvas: Some(is_dark),
+                    ..draft.clone()
+                })),
+            background,
+        )
+        .border_thickness(2.0.into())
+        .border_brush(if is_dark == dark {
+            BLUE
+        } else {
+            tone(0xdfe1e6, 0x494d56)
+        })
+    };
+    let header = grid((
+        heading(t!("PREVIEW")),
+        hstack((swatch(false), swatch(true)))
+            .spacing(8.)
+            .grid_column(1),
+    ))
+    .columns([FILL, AUTO]);
     let center = HorizontalAlignment::Center;
     let main: Element = match render {
-        Err(e) => hint(e.to_string()).horizontal_alignment(center).into(),
+        Err(e) => hint(e.to_string())
+            .foreground(tone(0xc02b26, 0xff948a))
+            .horizontal_alignment(center)
+            .vertical_alignment(MID)
+            .into(),
         Ok((surface, icon)) => {
             let preview = Image::new(ImageSource::Surface(surface.clone()))
                 .stretch(Stretch::Uniform)
                 .height(178.)
                 .width(178.)
                 .horizontal_alignment(center);
-            let save = button(t!("SAVE_ICO")).on_click({
+            let save = pill(t!("SAVE_ICO")).on_click({
                 let icon = icon.clone();
                 move || {
                     if let Err(e) = save_as(&icon) {
@@ -404,12 +506,11 @@ pub fn edit_content(app: AppState) -> Element {
                 }
             });
             let group = draft.paths.len() > 1;
-            let apply_btn = button(if group {
+            let apply_btn = primary(if group {
                 t!("APPLY_BATCH")
             } else {
                 t!("REPLACE_ICON")
             })
-            .accent()
             .on_click({
                 let draft = draft.clone();
                 move || {
@@ -448,35 +549,37 @@ pub fn edit_content(app: AppState) -> Element {
                     }
                 }
             });
-            vstack((
-                preview,
-                hstack((apply_btn, save))
-                    .spacing(8.)
-                    .horizontal_alignment(center),
+            let actions = grid((
+                rounded(apply_btn, BLUE),
+                secondary(save.height(42.)).grid_column(1),
             ))
-            .spacing(18.)
+            .columns([GridLength::Star(1.25), FILL])
+            .column_spacing(10.);
+            grid((
+                Border::new(preview.vertical_alignment(MID))
+                    .min_height(198.)
+                    .background(canvas)
+                    .corner_radius(16.),
+                trimmed(target)
+                    .max_lines(1)
+                    .tooltip(draft.paths.join("\n"))
+                    .horizontal_alignment(CENTER)
+                    .foreground(muted())
+                    .grid_row(1),
+                actions.grid_row(2),
+            ))
+            .rows([FILL, AUTO, AUTO])
+            .row_spacing(14.)
             .into()
         }
     };
-    let clear = button(t!("NEW_EDIT")).on_click(set.setter(CustomIcon::default()));
-    let left = card(scroll_viewer(
-        vstack((
-            buttons,
-            hint(target).horizontal_alignment(center),
-            main,
-            clear.horizontal_alignment(center),
-        ))
-        .spacing(15.)
-        .vertical_alignment(VerticalAlignment::Center),
-    ));
-    grid((left, right))
-        .with_key("editor")
-        .rows([GridLength::Star(1.)])
-        .columns([
-            GridLength::Star(1.),
-            GridLength::Pixel(14.),
-            GridLength::Star(1.),
-        ])
-        .padding(16.)
-        .into()
+    let clear = link(t!("NEW_EDIT"))
+        .on_click(set.setter(CustomIcon::default()))
+        .horizontal_alignment(CENTER);
+    let left = card(
+        grid((header, Border::new(main).grid_row(1), clear.grid_row(2)))
+            .rows([GridLength::Pixel(46.), FILL, AUTO])
+            .row_spacing(10.),
+    );
+    page(t!("EDIT"), buttons, split(left, right, [FILL, FILL]))
 }

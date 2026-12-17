@@ -42,6 +42,7 @@ pub struct AppState {
     apps: State<Vec<(String, String)>>,
     app_query: State<String>,
     progress: (Progress, AsyncSetState<Progress>),
+    theme: State<RequestedTheme>,
     revision: State<usize>,
 }
 
@@ -61,6 +62,7 @@ impl AppState {
             apps: cx.use_state(Vec::new()),
             app_query: cx.use_state(String::new()),
             progress: cx.use_async_state(Progress::Idle),
+            theme: cx.use_state(RequestedTheme::Default),
             revision: cx.use_state(0),
         };
         if app.link_folder_path.0.is_empty()
@@ -110,13 +112,15 @@ fn app(cx: &mut RenderCx) -> Element {
             window::actions::report(count, &errors);
         }
     });
-    let head = head_view(cx, state.clone());
+    let head = head_view(&state);
     let content = match state.progress.0 {
-        Progress::Idle => navigation_view(state).into(),
+        Progress::Idle => navigation_view(state, cx.use_inner_size()),
         _ => window::actions::progress_view(&state.progress.0),
     };
     grid((head.grid_row(0), Border::new(content).grid_row(1)))
         .rows([GridLength::Auto, GridLength::Star(1.)])
+        .background(window::ui::canvas())
+        .resource_overrides(window::ui::resources)
         .allow_drop(true)
         .drag_over(|ctx| {
             if ctx.has_storage_items {
@@ -147,7 +151,8 @@ fn main() -> Result<()> {
     windows_reactor::bootstrap()?;
 
     App::new()
-        .backdrop(Backdrop::Mica)
+        .title("LinkEcho")
+        .inner_size(1140., 720.)
         .inner_constraints(InnerConstraints {
             min_width: Some(860.0),
             min_height: Some(560.0),
