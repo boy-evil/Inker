@@ -1,0 +1,325 @@
+_version: 2
+HOME:
+  en: "Shortcuts"
+  zh: "快捷方式"
+EDIT:
+  en: "Editor"
+  zh: "图标编辑"
+MANAGE:
+  en: "Tools"
+  zh: "工具"
+HELP:
+  en: "Help"
+  zh: "帮助"
+SETTINGS:
+  en: "Settings"
+  zh: "设置"
+SEARCH:
+  en: "Search shortcuts"
+  zh: "搜索快捷方式"
+DESKTOP:
+  en: "Desktop"
+  zh: "桌面"
+START_MENU:
+  en: "Start menu"
+  zh: "开始菜单"
+START_UP:
+  en: "Startup"
+  zh: "启动"
+OTHER:
+  en: "Other folder…"
+  zh: "其他文件夹…"
+OPEN_SHORTCUT_FOLDER:
+  en: "Open shortcut folder"
+  zh: "打开快捷方式文件夹"
+CHANGE:
+  en: "Change"
+  zh: "换图"
+RESTORE:
+  en: "Restore"
+  zh: "还原"
+CUSTOM:
+  en: "Customize icon"
+  zh: "自定义图标"
+ICON_FILE:
+  en: "Icon file"
+  zh: "图标文件"
+SHORTCUT:
+  en: "Shortcuts"
+  zh: "快捷方式"
+PICK_SHORTCUT:
+  en: "Pick shortcut"
+  zh: "选择快捷方式"
+PICK_ICON:
+  en: "Pick image"
+  zh: "选择图标"
+EDIT_HINT:
+  en: "Start with a shortcut or choose an image."
+  zh: "从当前图标开始，或选择图片制作新图标。"
+ICON_SCALE:
+  en: "Icon size"
+  zh: "图标大小"
+ICON_RADIUS:
+  en: "Corner radius"
+  zh: "图标圆角"
+NO_SHORTCUT:
+  en: "Pick a shortcut when you apply."
+  zh: "点击替换时选择目标快捷方式"
+REPLACE_ICON:
+  en: "Replace icon"
+  zh: "替换原图标"
+SAVE_ICO:
+  en: "Save as ICO"
+  zh: "另存为 ICO"
+ICO_REQUIRED:
+  en: "Use the .ico extension."
+  zh: "请使用 .ico 文件扩展名。"
+ICON_REPLACED:
+  en: "Shortcut icon replaced"
+  zh: "已替换快捷方式图标"
+ICON_ERROR:
+  en: "Action failed"
+  zh: "操作失败"
+NEW_NAME:
+  en: "File already exists. Choose another folder."
+  zh: "文件已存在，请选择其他文件夹。"
+ARROW_CONFLICT:
+  en: "Another customization was found and left unchanged."
+  zh: "检测到其他工具的设置，已保留原配置。"
+INVALID_COLOR:
+  en: "Enter a six-digit color such as #4578F2."
+  zh: "请输入六位十六进制颜色，如 #4578F2。"
+THEME:
+  en: "Switch theme"
+  zh: "切换明暗主题"
+SUCCESS:
+  en: "Succeeded"
+  zh: "成功"
+FAILED:
+  en: "Failed"
+  zh: "失败"
+WORKING:
+  en: "Updating icons"
+  zh: "正在更新图标"
+NO_MATCH:
+  en: "No matches. Check the icon names and matching settings."
+  zh: "没有可处理的项目。请检查图标名称和匹配设置。"
+CONFIRM_BATCH:
+  en: "Confirm shortcut changes"
+  zh: "确认修改快捷方式"
+TO_PROCESS:
+  en: "Shortcuts to change"
+  zh: "即将修改"
+MATCH_FOLDER:
+  en: "Choose a folder of icons"
+  zh: "选择要匹配的图标文件夹"
+SKIPPED:
+  en: "Unmatched or ambiguous items skipped"
+  zh: "跳过未匹配或有歧义的项目"
+RESTORE_ONE_HINT:
+  en: "Restore the first backup if available, otherwise use the default icon."
+  zh: "有备份时还原首次编辑前的图标，否则使用系统默认图标。"
+RESTORE_HINT:
+  en: "Only LinkEcho icons will be restored. Older entries without backups revert to the default icon."
+  zh: "仅还原 LinkEcho 生成的图标。旧版没有备份的快捷方式将使用系统默认图标。"
+MANAGED:
+  en: "Modified"
+  zh: "已替换"
+LOCATION:
+  en: "Open folder"
+  zh: "打开所在文件夹"
+EXTERNAL:
+  en: "External icon"
+  zh: "其他自定义图标"
+DEFAULT_ICON:
+  en: "Default icon"
+  zh: "默认图标"
+STYLE_SELECTED:
+  en: "Edit together"
+  zh: "统一编辑"
+CHECKED:
+  en: "Selected"
+  zh: "已选"
+STYLE_HINT:
+  en: "Previewing the first item. Each shortcut keeps its own image and receives the same edits."
+  zh: "预览第一项。应用后，每个快捷方式保留各自的图案，使用相同的编辑参数。"
+CLEAR:
+  en: "Clear selection"
+  zh: "取消全选"
+EMPTY:
+  en: "Select a shortcut to preview and edit it."
+  zh: "选择快捷方式后，在这里预览和编辑。"
+SELECT_ALL:
+  en: "Select all"
+  zh: "全选"
+REFRESH:
+  en: "Refresh"
+  zh: "刷新"
+MATCH:
+  en: "Match icons"
+  zh: "批量匹配"
+RESTORE_BATCH:
+  en: "Restore icons"
+  zh: "批量还原"
+NO_RESULTS:
+  en: "No shortcuts found"
+  zh: "没有找到快捷方式"
+SCOPE:
+  en: "In scope"
+  zh: "批量范围"
+DROP_HINT:
+  en: "Drop one image or several shortcuts"
+  zh: "可拖入一张图片或多个快捷方式"
+FOREGROUND:
+  en: "Icon"
+  zh: "图标"
+BACKGROUND:
+  en: "Background"
+  zh: "背景"
+TRANSFORM:
+  en: "Rotate and move"
+  zh: "旋转与位置"
+TRANSPARENT:
+  en: "Transparent"
+  zh: "透明"
+SOLID:
+  en: "Solid"
+  zh: "纯色"
+LINEAR:
+  en: "Linear gradient"
+  zh: "线性渐变"
+RADIAL:
+  en: "Radial gradient"
+  zh: "径向渐变"
+COLOR:
+  en: "Color · HEX"
+  zh: "颜色 · HEX"
+END_COLOR:
+  en: "End · HEX"
+  zh: "结束色 · HEX"
+DIRECTION:
+  en: "Gradient angle"
+  zh: "渐变方向"
+OPACITY:
+  en: "Opacity"
+  zh: "不透明度"
+BG_SIZE:
+  en: "Background size"
+  zh: "背景大小"
+BG_RADIUS:
+  en: "Background corners"
+  zh: "背景圆角"
+ROTATION:
+  en: "Rotate"
+  zh: "旋转"
+OFFSET_X:
+  en: "Horizontal offset"
+  zh: "水平偏移"
+OFFSET_Y:
+  en: "Vertical offset"
+  zh: "垂直偏移"
+EDIT_TIP:
+  en: "Choose Background to add a fill or gradient. Use Rotate and move to position the icon."
+  zh: "切换到「背景」添加底色或渐变，在「旋转与位置」中调整图案。"
+RESET:
+  en: "Reset"
+  zh: "重置参数"
+ADJUST:
+  en: "Adjust icon"
+  zh: "调整图标"
+CREATE_ICON:
+  en: "Create an icon"
+  zh: "制作图标"
+SAME_IMAGE:
+  en: "Use the same image for all selected shortcuts"
+  zh: "所有选中项都将使用同一张图片"
+APPLY_BATCH:
+  en: "Apply to selection"
+  zh: "应用到选中项"
+NEW_EDIT:
+  en: "Start over"
+  zh: "清空并新建"
+ARROWS:
+  en: "Shortcut arrows"
+  zh: "快捷方式小箭头"
+ARROW_WARNING:
+  en: "Requires administrator rights and affects all users. Sign out and back in after changing it."
+  zh: "需要管理员权限，影响所有用户。更改后需注销并重新登录。"
+SIGN_OUT:
+  en: "Updated. The change takes effect at next sign-in."
+  zh: "已更新设置，下次登录后生效。"
+ARROW_ERROR:
+  en: "Make sure LinkEcho is running as administrator."
+  zh: "请确认已以管理员身份运行。"
+DESTINATION:
+  en: "Choose where to create the shortcut"
+  zh: "选择新快捷方式的保存位置"
+CREATED:
+  en: "Shortcut created"
+  zh: "已创建快捷方式"
+VIEW_CHANGED:
+  en: "View list"
+  zh: "查看列表"
+OPEN_STORE:
+  en: "Icon folder"
+  zh: "图标目录"
+STORE_HINT:
+  en: "Counts LinkEcho icons in the current folder. Keep the ICO files and their JSON backups together."
+  zh: "统计当前文件夹内由 LinkEcho 替换的图标。请保留正在使用的 ICO 和对应的 JSON 备份。"
+HIDE_ARROW:
+  en: "Hide arrows"
+  zh: "隐藏箭头"
+SHOW_ARROW:
+  en: "Restore arrows"
+  zh: "恢复箭头"
+LOAD_APPS:
+  en: "Load apps"
+  zh: "载入应用"
+SEARCH_APPS:
+  en: "Find an app"
+  zh: "按应用名称搜索"
+CREATE:
+  en: "Create"
+  zh: "创建"
+APP_SHORTCUT:
+  en: "App shortcuts"
+  zh: "创建应用快捷方式"
+APPS_HINT:
+  en: "Choose an installed app, including UWP apps."
+  zh: "从已安装的应用中选择，包括 UWP 应用。"
+PARTIAL:
+  en: "Allow partial names if no exact match is found"
+  zh: "同名匹配失败时允许名称包含匹配"
+MATCH_HINT:
+  en: "Exact names take priority. Ties are skipped. This setting is saved locally."
+  zh: "优先使用同名图标。多个候选会自动跳过。此设置会保存在本机。"
+LIGHT:
+  en: "Light"
+  zh: "浅色"
+DARK:
+  en: "Dark"
+  zh: "深色"
+SYSTEM:
+  en: "System"
+  zh: "跟随系统"
+APPEARANCE:
+  en: "Appearance and language"
+  zh: "外观与语言"
+SESSION_HINT:
+  en: "Applies to this session. Restart to use system defaults."
+  zh: "当前会话有效，重启后跟随系统。"
+QUICK:
+  en: "Quick start"
+  zh: "快速开始"
+QUICK_HELP:
+  en: "Select a shortcut and choose Customize icon, or drop an image or shortcut. Apply the design directly or save a multi-size ICO."
+  zh: "在快捷方式列表中选中一项，点击「自定义图标」。也可以拖入图片或快捷方式。调整后直接替换，或另存为多尺寸 ICO。"
+MATCH_HELP:
+  en: "Check items to limit the batch, or leave all unchecked to use all visible results. Choose Match icons and review the count. Use Edit together for shared styling."
+  zh: "勾选要处理的项目。没有勾选时，范围为当前筛选结果。选择「批量匹配」后打开图标文件夹，核对数量再确认。要给不同图标套用相同样式，请勾选后选择「统一编辑」。"
+RESTORE_HELP:
+  en: "The first edit stores the original icon path and resource index. Keep the original file available. Batch restore only affects LinkEcho icons. Older entries without backups use the default."
+  zh: "首次替换时记录原图标路径和资源序号。还原需要原图标文件仍然存在。批量还原仅处理由 LinkEcho 生成的图标，旧版无备份时恢复默认图标。"
+TOOLS_HELP:
+  en: "Open Tools, load apps, search by name and click Create. Choose a destination folder. Public desktop or system folders may require administrator rights."
+  zh: "进入「工具」载入应用，搜索名称后点击「创建」并选择文件夹。写入公共桌面或系统目录时可能需要管理员权限。"
