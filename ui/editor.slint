@@ -1,0 +1,232 @@
+import { ScrollView } from "std-widgets.slint";
+import { Store, Theme, Action } from "state.slint";
+import { Label, Heading, Note, Glyph, Hit, Pill, Segments, Field, Adjust, Card, Badge } from "kit.slint";
+
+component Palette inherits HorizontalLayout {
+    spacing: 10px; height: 38px;
+    if Store.design.fill == 1: Rectangle {
+        border-radius: 12px; background: white;
+        border-width: 1px; border-color: Theme.stroke;
+        if Store.design.solid.to-uppercase() == "#FFFFFF": Glyph {
+            color: #15171c; text: "\u{E73E}";
+        }
+        Hit {
+            name: "#FFFFFF";
+            clicked => { Store.design.solid = "#FFFFFF"; Store.render(Store.design); }
+        }
+    }
+    for pair in [
+        { a: #4578f2, b: #8b5cf6, start: "#4578F2", end: "#8B5CF6" },
+        { a: #18b9fa, b: #1161df, start: "#18B9FA", end: "#1161DF" },
+        { a: #25dca3, b: #068a85, start: "#25DCA3", end: "#068A85" },
+        { a: #ffc661, b: #fe6331, start: "#FFC661", end: "#FE6331" },
+        { a: #ff7eb9, b: #e73867, start: "#FF7EB9", end: "#E73867" },
+        { a: #41465a, b: #121621, start: "#41465A", end: "#121621" },
+    ]: Rectangle {
+        border-radius: 12px;
+        background: @linear-gradient(135deg, pair.a, Store.design.fill == 1 ? pair.a : pair.b);
+        if (Store.design.fill == 1 ? Store.design.solid.to-uppercase() == pair.start :
+            Store.design.start == pair.start && Store.design.end == pair.end): Glyph {
+            color: white; text: "\u{E73E}";
+        }
+        Hit {
+            name: pair.start;
+            clicked => {
+                if Store.design.fill == 1 {
+                    Store.design.solid = pair.start;
+                } else {
+                    Store.design.start = pair.start;
+                    Store.design.end = pair.end;
+                }
+                Store.render(Store.design);
+            }
+        }
+    }
+}
+
+component FillPanel inherits VerticalLayout {
+    spacing: 14px;
+    Segments {
+        labels: [Store.txt("TRANSPARENT"), Store.txt("SOLID"), Store.txt("LINEAR"), Store.txt("RADIAL")];
+        current: Store.design.fill;
+        picked(v) => { Store.design.fill = v; Store.render(Store.design); }
+    }
+    if Store.design.fill == 0: Note { text: Store.txt("TRANSPARENT_HINT"); }
+    if Store.design.fill != 0: VerticalLayout {
+        spacing: 14px;
+        Palette {}
+        HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout {
+                spacing: 6px;
+                Note { text: Store.txt("COLOR"); }
+                if Store.design.fill == 1: Field {
+                    placeholder: "#FFFFFF"; value <=> Store.design.solid;
+                    edited(v) => { Store.render(Store.design); }
+                }
+                if Store.design.fill > 1: Field {
+                    placeholder: "#4578F2"; value <=> Store.design.start;
+                    edited(v) => { Store.render(Store.design); }
+                }
+            }
+            if Store.design.fill > 1: VerticalLayout {
+                spacing: 6px;
+                Note { text: Store.txt("END_COLOR"); }
+                Field {
+                    placeholder: "#8B5CF6"; value <=> Store.design.end;
+                    edited(v) => { Store.render(Store.design); }
+                }
+            }
+        }
+        if Store.design.fill == 2: Adjust {
+            title: Store.txt("DIRECTION"); value: Store.design.direction; high: 360; unit: "°";
+            moved(v) => { Store.design.direction = v; Store.render(Store.design); }
+        }
+        Adjust {
+            title: Store.txt("OPACITY"); value: Store.design.opacity;
+            moved(v) => { Store.design.opacity = v; Store.render(Store.design); }
+        }
+        Adjust {
+            title: Store.txt("BG_SIZE"); value: Store.design.bg-size;
+            moved(v) => { Store.design.bg-size = v; Store.render(Store.design); }
+        }
+        Adjust {
+            title: Store.txt("BG_RADIUS"); value: Store.design.bg-radius; high: 128; unit: " px";
+            moved(v) => { Store.design.bg-radius = v; Store.render(Store.design); }
+        }
+    }
+}
+
+component Properties inherits Card {
+    VerticalLayout {
+        padding: 20px; spacing: 16px;
+        HorizontalLayout {
+            Heading { horizontal-stretch: 1; text: Store.txt("ADJUST"); }
+            Pill { quiet: true; height: 34px; symbol: "\u{E7A7}"; label: Store.txt("RESET"); clicked => { Store.act(Action.reset); } }
+        }
+        Segments {
+            current: Store.tab; labels: [Store.txt("FOREGROUND"), Store.txt("BACKGROUND"), Store.txt("TRANSFORM")];
+            picked(i) => { Store.tab = i; }
+        }
+        ScrollView {
+            horizontal-scrollbar-policy: always-off;
+            VerticalLayout {
+                width: parent.width; padding-top: 6px; padding-right: 12px; spacing: 15px; alignment: start;
+                if Store.tab == 0: VerticalLayout {
+                    spacing: 18px;
+                    Adjust {
+                        title: Store.txt("ICON_SCALE"); value: Store.design.scale;
+                        moved(v) => { Store.design.scale = v; Store.render(Store.design); }
+                    }
+                    Adjust {
+                        title: Store.txt("ICON_RADIUS"); value: Store.design.radius; high: 128; unit: " px";
+                        moved(v) => { Store.design.radius = v; Store.render(Store.design); }
+                    }
+                    Note { text: Store.txt("EDIT_TIP"); }
+                }
+                if Store.tab == 1: FillPanel {}
+                if Store.tab == 2: VerticalLayout {
+                    spacing: 18px;
+                    Adjust {
+                        title: Store.txt("ROTATION"); value: Store.design.angle; low: -180; high: 180; unit: "°";
+                        moved(v) => { Store.design.angle = v; Store.render(Store.design); }
+                    }
+                    Adjust {
+                        title: Store.txt("OFFSET_X"); value: Store.design.x; low: -128; high: 128; unit: " px";
+                        moved(v) => { Store.design.x = v; Store.render(Store.design); }
+                    }
+                    Adjust {
+                        title: Store.txt("OFFSET_Y"); value: Store.design.y; low: -128; high: 128; unit: " px";
+                        moved(v) => { Store.design.y = v; Store.render(Store.design); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component Preview inherits Card {
+    private property <bool> night: Store.canvas == -1 ? Store.dark : Store.canvas == 1;
+    VerticalLayout {
+        padding: 20px; spacing: 14px;
+        HorizontalLayout {
+            Heading { text: Store.txt("PREVIEW"); }
+            Segments {
+                width: 132px; height: 34px;
+                labels: [Store.txt("LIGHT"),Store.txt("DARK")]; current: root.night ? 1 : 0;
+                picked(i) => { Store.canvas = i; }
+            }
+        }
+        Rectangle {
+            border-radius: 16px; background: root.night ? #111215 : #f4f5f8;
+            animate background { duration: 200ms; }
+            Image {
+                source: Store.preview; image-fit: contain;
+                width: min(256px, parent.width - 20px, parent.height - 16px); height: self.width;
+                x: (parent.width - self.width)/2; y: (parent.height - self.height)/2;
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            Label { text: Store.target; font-weight: 600; font-size: 16px; }
+            if Store.target-count > 1: Badge { text: Store.target-count + " " + Store.txt("ITEMS"); }
+        }
+        if Store.preview-error != "": Note { text: Store.preview-error; color: Theme.error; }
+        if Store.target-count != 1: Note {
+            text: Store.target-count == 0 ? Store.txt("NO_SHORTCUT") : Store.common-source ? Store.txt("SAME_IMAGE") : Store.txt("STYLE_HINT");
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            Pill { horizontal-stretch: 1; enabled: Store.preview-error == ""; label: Store.txt("SAVE_ICO"); clicked => { Store.act(Action.save); } }
+            Pill {
+                horizontal-stretch: 1; primary: true; enabled: Store.preview-error == "";
+                label: Store.target-count > 1 ? Store.txt("APPLY_BATCH") : Store.txt("REPLACE_ICON");
+                clicked => { Store.act(Action.apply); }
+            }
+        }
+    }
+}
+
+component Pickers inherits HorizontalLayout {
+    spacing: 10px;
+    Pill { symbol: "\u{E71B}"; label: Store.txt("PICK_SHORTCUT"); clicked => { Store.act(Action.pick-link); } }
+    Pill { symbol: "\u{EB9F}"; label: Store.txt("PICK_ICON"); primary: true; clicked => { Store.act(Action.pick-image); } }
+}
+
+export component Editor inherits Rectangle {
+    if !Store.editing: Card {
+        VerticalLayout {
+            alignment: center; spacing: 18px;
+            HorizontalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 120px; height: 120px; border-radius: 60px; background: Theme.tint;
+                    Rectangle {
+                        x: 26px; y: 25px; width: 60px; height: 60px; border-radius: 18px;
+                        background: #8ac6ff;
+                    }
+                    Rectangle {
+                        x: 36px; y: 35px; width: 60px; height: 60px; border-radius: 18px;
+                        background: @linear-gradient(155deg,#42acff,#165aff);
+                        Glyph { text: "\u{EB9F}"; font-size: 31px; color: white; }
+                    }
+                }
+            }
+            Heading { text: Store.txt("CREATE_ICON"); font-size: 25px; horizontal-alignment: center; }
+            Note { text: Store.txt("DROP_HINT"); font-size: 15px; horizontal-alignment: center; }
+            Pickers { alignment: center; }
+        }
+    }
+    if Store.editing: VerticalLayout {
+        x: 0px; height: 100%; width: 100%; spacing: 14px;
+        HorizontalLayout {
+            Pickers { horizontal-stretch: 1; alignment: start; }
+            Pill { label: Store.txt("NEW_EDIT"); quiet: true; clicked => { Store.act(Action.discard); } }
+        }
+        HorizontalLayout {
+            spacing: 16px;
+            Preview { width: root.width * 0.45; }
+            Properties {}
+        }
+    }
+}

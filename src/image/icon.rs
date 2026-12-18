@@ -23,7 +23,7 @@ pub struct IconImage {
 
 impl IconImage {
     pub fn new(input_path: &str, sizes: Option<Vec<u32>>) -> Result<Self> {
-        let image = Self::open_image(&input_path)?;
+        let image = Self::open_image(input_path)?;
         let (width, height) = image.dimensions();
 
         Ok(Self {
@@ -40,6 +40,15 @@ impl IconImage {
     }
 
     fn open_image<P: AsRef<Path>>(path: P) -> Result<DynamicImage> {
+        if path
+            .as_ref()
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("lnk"))
+            && let Some(file) = path.as_ref().to_str()
+            && let Some(icon) = crate::link::info::shortcut_frame(file)
+        {
+            return Ok(DynamicImage::ImageRgba8(icon));
+        }
         if path
             .as_ref()
             .extension()

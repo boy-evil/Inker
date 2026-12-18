@@ -1,0 +1,237 @@
+import { Store, Theme } from "state.slint";
+
+export component Label inherits Text {
+    font-size: 14px;
+    color: Theme.ink;
+    vertical-alignment: center;
+    overflow: elide;
+    min-width: 0;
+    animate color { duration: 180ms; }
+}
+export component Heading inherits Label { font-size: 18px; font-weight: 600; }
+export component Note inherits Label {
+    color: Theme.dim;
+    font-size: 13px;
+    wrap: word-wrap;
+    overflow: clip;
+}
+export component Glyph inherits Label {
+    font-family: "Segoe MDL2 Assets";
+    font-size: 19px;
+    horizontal-alignment: center;
+    overflow: clip;
+}
+export component Card inherits Rectangle {
+    background: Theme.surface;
+    border-radius: 20px;
+    animate background { duration: 200ms; }
+}
+export component Rule inherits Rectangle { height: 1px; background: Theme.divider; }
+export component Tile inherits Rectangle {
+    in property <string> symbol;
+    width: 40px; height: 40px; border-radius: 13px; background: Theme.blue;
+    Glyph { text: root.symbol; color: white; font-size: 21px; }
+}
+export component Badge inherits Rectangle {
+    in property <string> text;
+    in property <bool> neutral;
+    height: 25px; width: label.preferred-width + 20px; border-radius: 13px;
+    background: neutral ? Theme.soft : Theme.tint;
+    label := Label { text: root.text; font-size: 12px; color: root.neutral ? Theme.dim : Theme.accent; horizontal-alignment: center; }
+}
+
+// Shared pointer and keyboard contract for the custom controls.
+export component Hit inherits FocusScope {
+    in property <string> name;
+    in property <bool> active: true;
+    out property <bool> down: touch.pressed;
+    out property <bool> over: touch.has-hover;
+    callback clicked();
+    enabled: active;
+    accessible-role: button;
+    accessible-enabled: active;
+    accessible-label: name;
+    accessible-action-default => { if root.active { root.clicked(); } }
+    key-pressed(e) => {
+        if e.text == " " || e.text == Key.Return { root.clicked(); return accept; }
+        return reject;
+    }
+    touch := TouchArea {
+        enabled: root.active;
+        mouse-cursor: MouseCursor.pointer;
+        clicked => { root.clicked(); }
+    }
+    if root.has-focus: Rectangle {
+        border-color: Theme.accent; border-width: 2px; border-radius: min(15px, self.height / 2);
+    }
+}
+
+export component Pill inherits Rectangle {
+    in property <string> label;
+    in property <string> symbol;
+    in property <string> description: label;
+    in property <bool> primary;
+    in property <bool> quiet;
+    in property <bool> plain;
+    in property <bool> enabled: true;
+    in property <length> size: 14px;
+    in property <length> icon-size: 17px;
+    in property <color> tint: primary ? white : quiet ? Theme.accent : Theme.ink;
+    in property <brush> fill: primary ? Theme.blue : quiet || plain ? transparent : Theme.soft;
+    callback clicked();
+    height: 40px;
+    preferred-width: label == "" ? self.height : caption.preferred-width + (symbol == "" ? 0px : icon-size + 8px) + (quiet ? 20px : 32px);
+    min-width: 0;
+    horizontal-stretch: 0;
+    opacity: enabled ? 1 : 0.38;
+    animate opacity { duration: 120ms; }
+    private property <length> inset: hit.down ? min(4px, self.width * 0.035) : 0px;
+    animate inset { duration: 140ms; easing: cubic-bezier(0.18, 0.84, 0.28, 1.2); }
+    Rectangle {
+        x: root.inset; y: root.inset * 0.45;
+        width: root.width - 2 * root.inset; height: root.height - 0.9 * root.inset;
+        border-radius: self.height / 2;
+        background: root.fill;
+        Rectangle {
+            border-radius: parent.border-radius;
+            background: hit.down ? #00000019 : hit.over ? Theme.hover : transparent;
+            animate background { duration: 110ms; }
+        }
+    }
+    content := Rectangle {
+        width: min(root.width - 4px, caption.preferred-width + icon.width + gap);
+        x: (root.width - self.width)/2;
+        y: hit.down ? 1px : 0px;
+        property <length> gap: root.symbol == "" || root.label == "" ? 0px : 8px;
+        icon := Glyph {
+            x: 0px;
+            width: root.symbol == "" ? 0px : root.icon-size + 2px;
+            text: root.symbol; font-size: root.icon-size; color: root.tint;
+        }
+        caption := Label {
+            x: icon.width + content.gap; width: max(0px, parent.width - self.x);
+            text: root.label; color: root.tint; font-size: root.size; font-weight: root.primary ? 600 : 500;
+        }
+    }
+    hit := Hit { name: root.description; active: root.enabled; clicked => { root.clicked(); } }
+}
+
+export component Segments inherits Rectangle {
+    in property <[string]> labels;
+    in property <int> current;
+    callback picked(int);
+    height: 39px; background: Theme.soft; border-radius: self.height / 2;
+    private property <length> step: (root.width - 6px) / max(1, labels.length);
+    Rectangle {
+        x: 3px + root.current * root.step; y: 3px;
+        width: root.step; height: root.height - 6px; border-radius: self.height / 2;
+        background: Theme.surface;
+        animate x { duration: 260ms; easing: cubic-bezier(0.18,0.9,0.25,1.09); }
+        animate background { duration: 180ms; }
+    }
+    for item[i] in root.labels: Rectangle {
+        x: 3px + i * root.step; width: root.step;
+        Label {
+            text: item; font-size: 13px; horizontal-alignment: center;
+            color: i == root.current || tap.over ? Theme.accent : Theme.dim;
+            font-weight: i == root.current ? 600 : 400;
+        }
+        tap := Hit {
+            name: item; accessible-checkable: true; accessible-checked: i == root.current;
+            clicked => { if i != root.current { root.picked(i); } }
+        }
+    }
+}
+
+export component Field inherits Rectangle {
+    in-out property <string> value <=> input.text;
+    in property <string> placeholder;
+    in property <bool> search;
+    in property <bool> enabled: true;
+    callback edited(string);
+    forward-focus: input;
+    height: 41px; border-radius: search ? 22px : 12px;
+    background: Theme.soft;
+    border-width: 1.5px; border-color: input.has-focus ? Theme.blue : transparent;
+    animate border-color { duration: 160ms; }
+    if root.search: Glyph { x: 0px; width: 42px; font-size: 16px; text: "\u{E721}"; color: Theme.dim; }
+    if root.value == "": Label {
+        x: input.x; width: input.width; color: Theme.dim; text: root.placeholder;
+    }
+    input := TextInput {
+        x: root.search ? 40px : 12px; width: max(0px, root.width - self.x - (root.search ? 36px : 10px));
+        height: parent.height; font-size: 14px; color: Theme.ink; vertical-alignment: center;
+        enabled: root.enabled; single-line: true; selection-background-color: Theme.blue;
+        accessible-label: root.placeholder;
+        edited => { root.edited(self.text); }
+    }
+    if root.search && root.value != "": Pill {
+        width: 30px; height: 30px; x: root.width - 36px; y: (parent.height - self.height)/2;
+        symbol: "\u{E711}"; icon-size: 12px; plain: true; description: Store.txt("RESET_FILTER");
+        clicked => { root.value = ""; root.edited(""); input.focus(); }
+    }
+}
+
+export component Switch inherits Rectangle {
+    in property <bool> on;
+    in property <string> name;
+    callback toggled();
+    width: 48px; height: 28px; border-radius: 14px;
+    background: on ? Theme.blue : Theme.stroke;
+    animate background { duration: 180ms; }
+    Rectangle {
+        width: hit.down ? 27px : 22px; height: 22px; border-radius: 11px;
+        x: root.on ? root.width - self.width - 3px : 3px; y: 3px;
+        background: white;
+        animate x, width { duration: 240ms; easing: cubic-bezier(0.2,0.82,0.26,1.12); }
+    }
+    hit := Hit {
+        name: root.name; accessible-checkable: true; accessible-checked: root.on;
+        clicked => { root.toggled(); }
+    }
+}
+
+export component Adjust inherits Rectangle {
+    in property <string> title;
+    in property <int> value;
+    in property <string> unit: "%";
+    in property <int> low;
+    in property <int> high: 100;
+    callback moved(int);
+    height: 71px;
+    function set(v:float) { root.moved(round(clamp(v, low, high))); }
+    function seek() { set(low + (pointer.mouse-x - 13px) / (root.width - 26px) * (high - low)); }
+    Label { x: 0px; y: 0px; width: 100%; text: root.title; height: 24px; font-size: 15px; }
+    Label {
+        x: 0px; y: 0px; width: 100%; text: root.value + root.unit; height: 24px; color: Theme.accent; font-weight: 600; horizontal-alignment: right;
+    }
+    track := Rectangle {
+        height: pointer.pressed ? 30px : 26px; y: 47px - self.height/2; border-radius: self.height/2;
+        background: Theme.soft;
+        animate height { duration: 140ms; easing: ease-out; }
+        Rectangle {
+            x: 0px; width: 26px + (parent.width - 26px) * (root.value - root.low) / (root.high - root.low);
+            background: Theme.blue; border-radius: parent.border-radius;
+            animate width { duration: pointer.pressed ? 0ms : 180ms; easing: ease-out; }
+            Rectangle { x: parent.width - 15px; y: (parent.height - self.height)/2; width: 4px; height: 14px; border-radius: 2px; background: white; }
+        }
+    }
+    FocusScope {
+        y: 26px; height: 42px;
+        accessible-role: slider; accessible-label: root.title;
+        accessible-value: root.value; accessible-value-minimum: root.low; accessible-value-maximum: root.high;
+        accessible-action-increment => { root.set(root.value + 1); }
+        accessible-action-decrement => { root.set(root.value - 1); }
+        key-pressed(e) => {
+            if e.text == Key.LeftArrow || e.text == Key.DownArrow { root.set(root.value - 1); return accept; }
+            if e.text == Key.RightArrow || e.text == Key.UpArrow { root.set(root.value + 1); return accept; }
+            return reject;
+        }
+        if self.has-focus: Rectangle { border-radius: 21px; border-color: Theme.accent; border-width: 1px; }
+        pointer := TouchArea {
+            mouse-cursor: MouseCursor.pointer;
+            pointer-event(e) => { if e.kind == PointerEventKind.down && e.button == PointerEventButton.left { root.seek(); } }
+            moved => { if self.pressed { root.seek(); } }
+        }
+    }
+}

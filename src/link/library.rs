@@ -143,8 +143,8 @@ pub fn create_app_shortcut(id: &str, dest: &Path) -> Result<()> {
     // winsafe's IShellLink is IShellLinkW. Borrow it to call its missing SetIDList binding.
     let raw = link.ptr();
     unsafe {
-        let shell = windows::Win32::IShellLinkW::from_raw_borrowed(&raw).unwrap();
-        shell.SetIDList(pidl.ptr().cast()).ok()?;
+        let shell = windows::Win32::UI::Shell::IShellLinkW::from_raw_borrowed(&raw).unwrap();
+        shell.SetIDList(pidl.ptr().cast())?;
     }
     let persist: winsafe::IPersistFile = link.QueryInterface()?;
     persist.Save(

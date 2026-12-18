@@ -1,39 +1,29 @@
+use super::Result;
 use crate::{
-    AppState,
+    Action, AppWindow, Store,
     image::{design::Design, icon::IconImage},
     link::{
-        LinkInfo,
         info::{replace_icon, restore_icon},
         library,
     },
 };
-use rfd::{MessageButtons, MessageDialog, MessageDialogResult};
 use rust_i18n::t;
+use slint::ComponentHandle;
 use std::path::Path;
-use windows_reactor::*;
 
-pub fn error(e: impl std::fmt::Display) {
-    MessageDialog::new()
-        .set_level(rfd::MessageLevel::Error)
-        .set_title(t!("ICON_ERROR"))
-        .set_description(e.to_string())
-        .show();
+pub fn dialog(ui: &Store, title: impl AsRef<str>, msg: impl ToString, confirm: bool) {
+    ui.set_dialog_title(title.as_ref().into());
+    ui.set_confirm(confirm);
+    ui.set_failed(false);
+    ui.set_message(msg.to_string().into());
 }
-pub fn message(text: impl Into<String>) {
-    MessageDialog::new()
-        .set_title("LinkEcho")
-        .set_description(text)
-        .show();
+
+pub fn error(ui: &Store, e: impl ToString) {
+    dialog(ui, t!("ICON_ERROR"), e, false);
+    ui.set_failed(true);
 }
-pub fn confirm(title: impl Into<String>, text: impl Into<String>) -> bool {
-    MessageDialog::new()
-        .set_title(title)
-        .set_description(text)
-        .set_buttons(MessageButtons::OkCancel)
-        .show()
-        == MessageDialogResult::Ok
-}
-pub fn report(count: usize, errors: &[String]) {
+
+fn report(ui: &Store, count: usize, errors: &[String]) {
     let mut text = format!("{}  {}", t!("SUCCESS"), count);
     if !errors.is_empty() {
         text.push_str(&format!(
@@ -48,37 +38,14 @@ pub fn report(count: usize, errors: &[String]) {
                 .join("\n")
         ));
     }
-    message(text);
+
+    dialog(ui, "LinkEcho", text, false);
+    ui.set_failed(!errors.is_empty());
 }
 
-#[derive(Clone, PartialEq, Debug)]
-pub enum Progress {
-    Idle,
-    Working(usize, usize),
-    Done { count: usize, errors: Vec<String> },
-}
-pub fn progress_view(progress: &Progress) -> Element {
-    let (i, n) = match progress {
-        Progress::Working(i, n) => (*i, *n),
-        _ => (1, 1),
-    };
-    use super::ui::*;
-    card(
-        vstack((
-            grid((
-                heading(t!("WORKING")),
-                badge(format!("{i} / {n}")).grid_column(1),
-            ))
-            .columns([FILL, AUTO]),
-            ProgressBar::new(i as f64).range(0., n as f64),
-        ))
-        .spacing(20.),
-    )
-    .padding(28.)
-    .width(420.)
-    .horizontal_alignment(HorizontalAlignment::Center)
-    .vertical_alignment(VerticalAlignment::Center)
-    .into()
+pub enum Pending {
+    Arrow(bool),
+    Batch(Vec<Job>, Design),
 }
 
 pub enum Job {
@@ -103,10 +70,10 @@ impl Job {
     }
 }
 
-pub fn start(app: &AppState, jobs: Vec<Job>, style: Design, reason: &str) {
+pub fn prepare(ui: &Store, jobs: Vec<Job>, style: Design, reason: &str) -> Option<Pending> {
     if jobs.is_empty() {
-        message(t!("NO_MATCH"));
-        return;
+        dialog(ui, "LinkEcho", t!("NO_MATCH"), false);
+        return None;
     }
     let preview = jobs
         .iter()
@@ -121,31 +88,43 @@ pub fn start(app: &AppState, jobs: Vec<Job>, style: Design, reason: &str) {
         .join("\n");
     let total = jobs.len();
     let extra = if total > 8 { "\n…" } else { "" };
-    if !confirm(
+
+    dialog(
+        ui,
         t!("CONFIRM_BATCH"),
         format!(
             "{reason}\n{}  {total}\n\n{preview}{extra}",
             t!("TO_PROCESS")
         ),
-    ) {
-        return;
-    }
-    let send = app.progress.1.clone();
-    send.call(Progress::Working(0, total));
+        true,
+    );
+    Some(Pending::Batch(jobs, style))
+}
+
+pub fn start(window: &AppWindow, jobs: Vec<Job>, style: Design) {
+    let ui = window.global::<Store>();
+    let total = jobs.len();
+    ui.set_done(0);
+    ui.set_total(total as i32);
+    let weak = window.as_weak();
     std::thread::spawn(move || {
-        let mut errors = Vec::new();
-        for (index, job) in jobs.into_iter().enumerate() {
+        let mut errors = vec![];
+        for (i, job) in jobs.into_iter().enumerate() {
             if let Err(e) = job.run(&style) {
-                errors.push(format!("{} · {e}", file_name(job.path())))
+                errors.push(format!("{} · {e}", file_name(job.path())));
             }
-            send.call(Progress::Working(index + 1, total));
+            let _ =
+                weak.upgrade_in_event_loop(move |w| w.global::<Store>().set_done((i + 1) as i32));
         }
-        send.call(Progress::Done {
-            count: total - errors.len(),
-            errors,
+        let _ = weak.upgrade_in_event_loop(move |w| {
+            let ui = w.global::<Store>();
+            ui.set_total(0);
+            ui.invoke_perform(Action::Finished, i32::from(errors.is_empty()));
+            report(&ui, total - errors.len(), &errors);
         });
     });
 }
+
 pub fn file_name(path: &str) -> &str {
     Path::new(path)
         .file_name()
@@ -153,24 +132,21 @@ pub fn file_name(path: &str) -> &str {
         .unwrap_or(path)
 }
 
-pub fn match_folder(app: &AppState, items: &[LinkInfo]) {
+pub fn match_folder(ui: &Store, items: &[crate::Shortcut]) -> Result<Option<Pending>> {
     let Some(dir) = rfd::FileDialog::new()
         .set_title(t!("MATCH_FOLDER"))
         .pick_folder()
     else {
-        return;
+        return Ok(None);
     };
-    let files = match library::candidates(&dir) {
-        Ok(files) => files,
-        Err(e) => return error(e),
-    };
+    let files = library::candidates(&dir)?;
     let jobs: Vec<_> = items
         .iter()
-        .filter_map(|link| {
-            let icon = library::match_icon(link.name(), &files, app.partial.0)?;
+        .filter_map(|item| {
+            let path = library::match_icon(&item.name, &files, ui.get_partial())?;
             Some(Job::Apply(
-                link.path().clone(),
-                icon.to_string_lossy().into_owned(),
+                item.path.to_string(),
+                path.to_string_lossy().into_owned(),
             ))
         })
         .collect();
@@ -180,32 +156,5 @@ pub fn match_folder(app: &AppState, items: &[LinkInfo]) {
         items.len() - jobs.len(),
         dir.display()
     );
-    start(app, jobs, Design::default(), &reason);
-}
-pub fn is_managed(info: &LinkInfo) -> bool {
-    info.icon_path()
-        .as_ref()
-        .is_some_and(|icon| library::managed(icon.as_ref()))
-}
-pub fn restore(app: &AppState, items: &[LinkInfo], single: bool) {
-    let jobs = items
-        .iter()
-        .filter(|i| single || is_managed(i))
-        .map(|i| Job::Restore(i.path().clone()))
-        .collect();
-    start(
-        app,
-        jobs,
-        Design::default(),
-        &if single {
-            t!("RESTORE_ONE_HINT")
-        } else {
-            t!("RESTORE_HINT")
-        },
-    );
-}
-pub fn open_dir(path: &Path) {
-    if let Err(e) = opener::open(path) {
-        error(e)
-    }
+    Ok(prepare(ui, jobs, Design::default(), &reason))
 }

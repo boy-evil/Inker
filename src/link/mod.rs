@@ -4,7 +4,6 @@ pub mod library;
 pub mod shell_folders;
 
 use getset::{Getters, Setters};
-use windows_reactor::SurfaceImageSource;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum IconResourceType {
@@ -62,9 +61,8 @@ pub struct LinkInfo {
     name: String,
     path: String,
     icon_path: Option<IconResourceType>,
-    icon_surface: Option<SurfaceImageSource>,
+    icon: Option<std::rc::Rc<image::RgbaImage>>,
     target_path: String,
-    target_icon_surface: Option<SurfaceImageSource>,
     working_directory: String,
     status: bool,
 }

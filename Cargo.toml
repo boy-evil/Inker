@@ -30,33 +30,16 @@ fastrand = "2.5.0"
 rust-i18n = "4.2.1"
 
 winsafe = { version = "0.0.28", features = ["advapi", "shell"] }
-windows-numerics = { git = "https://github.com/microsoft/windows-rs.git", branch = "master" }
-windows-reactor = { git = "https://github.com/microsoft/windows-rs.git", branch = "master" }
-
-[dependencies.windows]
-git = "https://github.com/microsoft/windows-rs.git"
-branch = "master" 
-features = [
-    "shlobj_core",
-    "shlguid",
-    "combaseapi",
-    "d2d",
-    "d3dcommon",
-    "minwindef",
-    "d3d11",
-    "dxgi",
-    "winnls",
-]
+windows = { version = "0.62.2", features = ["Win32_Globalization", "Win32_UI_Shell_Common", "Win32_System_Com"] }
+slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-18", "unstable-winit-030", "renderer-software", "accessibility"] }
 
 [build-dependencies]
-windows-reactor-setup = { git = "https://github.com/microsoft/windows-rs.git", branch = "master" }
+slint-build = "=1.19.1"
 embed-resource = "3.0.11"
 
 [profile.release]
-lto = "fat"
-codegen-units = 1
-opt-level = "z"
+lto = "thin"
+codegen-units = 8
+opt-level = "s"
 panic = "abort"
 strip = true
-
-

@@ -365,3 +365,12 @@ EN_NAME:
 TRANSPARENT_HINT:
   en: "The background is transparent. Choose a color or gradient, then reduce the icon size to reveal the background."
   zh: "当前背景透明。选择纯色或渐变后，可在「图标」中缩小图案以露出背景。"
+OK:
+  en: "OK"
+  zh: "确定"
+CANCEL:
+  en: "Cancel"
+  zh: "取消"
+BACK:
+  en: "Back"
+  zh: "返回"

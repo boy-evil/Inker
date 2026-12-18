@@ -14,6 +14,7 @@ pub struct Design {
     pub x: i32,
     pub y: i32,
     pub fill: i32,
+    pub solid: String,
     pub start: String,
     pub end: String,
     pub direction: i32,
@@ -30,6 +31,7 @@ impl Default for Design {
             x: 0,
             y: 0,
             fill: 0,
+            solid: "#FFFFFF".into(),
             start: "#4578F2".into(),
             end: "#8B5CF6".into(),
             direction: 45,
@@ -62,10 +64,10 @@ impl Design {
         let mut canvas = Pixmap::new(256, 256).ok_or("canvas")?;
         if self.fill != 0 && self.opacity > 0 && self.background_size > 0 {
             let size = (self.background_size.clamp(1, 100) * 256 / 100) as u32;
-            let start = color(&self.start)?;
             let gradient = if self.fill == 1 {
-                Gradient::None(start)
+                Gradient::None(color(&self.solid)?)
             } else {
+                let start = color(&self.start)?;
                 let end = color(&self.end)?;
                 let colors = if self.fill == 2 {
                     GradientColors::Auto(vec![start, end])
@@ -127,6 +129,19 @@ impl Design {
 }
 
 #[test]
+fn solid_background_defaults_to_white() {
+    let design = Design {
+        fill: 1,
+        ..Default::default()
+    };
+    let output = design
+        .render(&DynamicImage::new_rgba8(1, 1))
+        .unwrap()
+        .into_rgba8();
+    assert_eq!(output.get_pixel(128, 128).0, [255; 4]);
+}
+
+#[test]
 fn rotation_position_and_transparency() {
     let input =
         DynamicImage::ImageRgba8(RgbaImage::from_pixel(40, 20, image::Rgba([255, 0, 0, 255])));
@@ -136,7 +151,7 @@ fn rotation_position_and_transparency() {
         x: 48,
         fill: 1,
         opacity: 50,
-        start: "#00ff00".into(),
+        solid: "#00ff00".into(),
         ..Default::default()
     };
     let output = style.render(&input).unwrap().into_rgba8();

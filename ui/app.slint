@@ -1,0 +1,174 @@
+import { ScrollView } from "std-widgets.slint";
+import { Store, Theme, Action } from "state.slint";
+import { Label, Heading, Note, Glyph, Hit, Pill, Tile, Card, Field } from "kit.slint";
+import { Home } from "home.slint";
+import { Editor } from "editor.slint";
+import { Help, Tools, Settings } from "more.slint";
+export { Store, Action, Shortcut, DesignValues } from "state.slint";
+
+component Rail inherits Rectangle {
+    in property <bool> compact;
+    in property <[string]> titles;
+    private property <length> row-size: compact ? 65px : 52px;
+    pure function top(i: int) -> length {
+        return i < 3 ? 92px + i * row-size : root.height - 20px - (5 - i) * row-size;
+    }
+    HorizontalLayout {
+        y: 24px; height: 40px; spacing: 11px;
+        alignment: center;
+        Tile { symbol: "\u{E71B}"; background: @linear-gradient(150deg, #47b6ff, #155cff); }
+        if !root.compact: Heading { text: "LinkEcho"; font-size: 20px; }
+    }
+    Rectangle {
+        y: root.top(Store.page); width: 100%; height: root.row-size - 5px;
+        border-radius: 16px; background: Theme.tint;
+        animate y { duration: 290ms; easing: cubic-bezier(0.19,0.92,0.26,1.04); }
+        animate background { duration: 200ms; }
+    }
+    for title[i] in root.titles: Rectangle {
+        y: root.top(i); width: 100%; height: root.row-size - 5px;
+        border-radius: 16px; background: area.down || area.over ? Theme.hover : transparent;
+        animate background { duration: 120ms; }
+        Glyph {
+            x: root.compact ? 0px : 16px; width: root.compact ? parent.width : 24px;
+            height: root.compact ? 36px : parent.height;
+            text: ["\u{ECA5}", "\u{E70F}", "\u{E90F}", "\u{E897}", "\u{E713}"][i];
+            color: i == Store.page ? Theme.accent : Theme.dim;
+            font-size: area.down ? 17px : 20px;
+            animate font-size { duration: 180ms; easing: ease-out; }
+        }
+        Label {
+            x: root.compact ? 0px : 52px; y: root.compact ? 31px : 0px;
+            height: root.compact ? 23px : parent.height; width: parent.width - self.x;
+            horizontal-alignment: root.compact ? center : left;
+            font-size: root.compact ? 12px : 15px; font-weight: Store.page == i ? 600 : 500;
+            text: title; color: Store.page == i ? Theme.accent : Theme.ink;
+        }
+        area := Hit {
+            name: title; accessible-checkable: true; accessible-checked: i == Store.page;
+            clicked => { Store.go(i); }
+        }
+    }
+}
+
+component Overlay inherits Rectangle {
+    background: #00000058;
+    TouchArea { }
+    property <bool> busy: Store.total > 0;
+    Card {
+        width: 480px; height: inner.preferred-height;
+        x: (parent.width - self.width)/2; y: (parent.height - self.height)/2;
+        border-radius: 27px;
+        inner := VerticalLayout {
+            padding: 26px; spacing: 19px;
+            Heading {
+                font-size: 21px; color: Store.failed && !root.busy ? Theme.error : Theme.ink;
+                text: root.busy ? Store.txt("WORKING") : Store.dialog-title;
+            }
+            if root.busy: VerticalLayout {
+                spacing: 12px;
+                Label { text: Store.done + " / " + Store.total; }
+                Rectangle {
+                    height: 12px; border-radius: 6px; background: Theme.soft;
+                    Rectangle {
+                        x: 0px; width: parent.width * Store.done / max(1,Store.total);
+                        border-radius: 6px; background: Theme.blue;
+                        animate width { duration: 120ms; }
+                    }
+                }
+            }
+            if !root.busy: ScrollView {
+                horizontal-scrollbar-policy: always-off;
+                height: min(body.preferred-height + 4px, root.height - 200px, 370px);
+                body := Note { width: 404px; font-size: 15px; text: Store.message; wrap: word-wrap; }
+            }
+            if !root.busy: HorizontalLayout {
+                spacing: 12px;
+                if Store.confirm: Pill { horizontal-stretch: 1; label: Store.txt("CANCEL"); clicked => { Store.act(Action.cancel); } }
+                Pill { horizontal-stretch: 1; primary: true; label: Store.txt("OK"); clicked => { Store.act(Action.accept); } }
+            }
+        }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "LinkEcho";
+    preferred-width: 1140px; preferred-height: 710px;
+    min-width: 860px; min-height: 560px;
+    default-font-family: "Microsoft YaHei UI";
+    background: Theme.bg;
+    in property <image> app-icon;
+    icon: app-icon;
+    private property <[string]> titles: [Store.txt("HOME"),Store.txt("EDIT"),Store.txt("MANAGE"),Store.txt("HELP"),Store.txt("SETTINGS")];
+    private property <bool> compact: root.width < 1030px;
+    private property <int> page: Store.page;
+    private property <bool> entering;
+    changed page => { entering = true; }
+    Timer { interval: 18ms; running: root.entering; triggered => { root.entering = false; } }
+    FocusScope {
+        enabled: !Store.modal;
+        key-pressed(e) => {
+            if e.text == Key.Escape && Store.page != 0 { Store.go(0); return accept; }
+            if e.text == Key.F5 && Store.page == 0 { Store.act(Action.refresh); return accept; }
+            return reject;
+        }
+        rail := Rail {
+            x: root.compact ? 8px : 14px; width: root.compact ? 72px : 166px;
+            compact: root.compact; titles: root.titles;
+        }
+        Rectangle {
+            x: rail.x + rail.width + (root.compact ? 10px : 22px);
+            width: parent.width - self.x - (root.compact ? 14px : 24px);
+            HorizontalLayout {
+                y: 24px; height: 41px; width: 100%; spacing: 10px;
+                if Store.page != 0: Pill {
+                    symbol: "\u{E72B}"; description: Store.txt("BACK"); fill: Theme.surface;
+                    clicked => { Store.go(0); }
+                }
+                Heading { text: root.titles[Store.page]; font-size: 29px; horizontal-stretch: 1; }
+                if Store.page == 0: Field {
+                    background: Theme.surface; width: 265px; search: true; placeholder: Store.txt("SEARCH");
+                    value <=> Store.query; edited(v) => { Store.act(Action.filter); }
+                }
+                if Store.page == 0: Pill {
+                    symbol: "\u{E72C}"; description: Store.txt("REFRESH"); fill: Theme.surface;
+                    clicked => { Store.act(Action.refresh); }
+                }
+                Pill {
+                    symbol: Store.dark ? "\u{E706}" : "\u{E708}"; description: Store.txt("THEME"); fill: Theme.surface;
+                    clicked => { Store.mode = Store.dark ? 0 : 1; }
+                }
+            }
+            Rectangle {
+                y: root.entering ? 101px : 88px; height: parent.height - 110px;
+                opacity: root.entering ? 0.35 : 1;
+                animate y, opacity { duration: root.entering ? 0ms : 260ms; easing: cubic-bezier(0.19,0.9,0.28,1); }
+                if Store.page == 0: Home {}
+                if Store.page == 1: Editor {}
+                if Store.page == 2: Tools {}
+                if Store.page == 3: Help {}
+                if Store.page == 4: Settings {}
+            }
+        }
+    }
+    if Store.modal: FocusScope {
+        init => { self.focus(); }
+        key-pressed(e) => {
+            if e.text == Key.Escape { Store.act(Action.cancel); return accept; }
+            return reject;
+        }
+        Overlay {}
+    }
+    if Store.hovering: Rectangle {
+        background: #0b4c9a88;
+        Card {
+            width: 430px; height: 164px;
+            x: (parent.width - self.width)/2; y: (parent.height - self.height)/2;
+            VerticalLayout {
+                alignment: center; spacing: 18px;
+                Glyph { text: "\u{E896}"; font-size: 36px; color: Theme.accent; }
+                Heading { text: Store.txt("DROP_HINT"); horizontal-alignment: center; }
+            }
+        }
+    }
+}

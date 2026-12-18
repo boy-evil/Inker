@@ -1,0 +1,85 @@
+export struct Shortcut {
+    name: string, path: string, source: string, icon: image,
+    managed: bool, external: bool, restorable: bool, checked: bool,
+}
+
+export struct DesignValues {
+    scale: int, radius: int, angle: int, x: int, y: int,
+    fill: int, solid: string, start: string, end: string, direction: int,
+    opacity: int, bg-size: int, bg-radius: int,
+}
+
+export enum Action {
+    folder, refresh, filter, select-row, check, select-all, clear, location,
+    customize, replace-image, restore, edit-set, match-folder, restore-set,
+    pick-link, pick-image, reset, discard, save, apply,
+    open-store, view-managed, arrows, load-apps, search-apps, create-link,
+    toggle-partial, language, accept, cancel, finished
+}
+
+export global Store {
+    in-out property <int> page;
+    in-out property <int> mode: 2;
+    in-out property <bool> system-dark;
+    in-out property <bool> zh;
+    in-out property <bool> partial;
+    in-out property <int> folder;
+    in-out property <string> custom-folder;
+    in-out property <string> query;
+    in-out property <bool> modified;
+    in-out property <[Shortcut]> links;
+    in-out property <[Shortcut]> selection;
+    in-out property <int> current;
+    in-out property <int> revision;
+    in-out property <int> managed-count;
+    in-out property <int> restore-count;
+    in-out property <[string]> apps;
+    in-out property <bool> apps-loaded;
+    in-out property <string> app-query;
+    in-out property <bool> editing;
+    in-out property <int> tab;
+    in-out property <int> canvas: -1;
+    in-out property <DesignValues> design;
+    in-out property <image> preview;
+    in-out property <string> preview-error;
+    in-out property <string> target;
+    in-out property <int> target-count;
+    in-out property <bool> common-source;
+    in-out property <bool> hovering;
+    in-out property <int> total;
+    in-out property <int> done;
+    in-out property <string> dialog-title;
+    in-out property <string> message;
+    in-out property <bool> confirm;
+    in-out property <bool> failed;
+    out property <bool> modal: message != "" || total > 0;
+    out property <bool> dark: mode == 2 ? system-dark : mode == 1;
+    pure callback translate(string, bool) -> string;
+    public pure function txt(key: string) -> string { return translate(key, zh); }
+    callback perform(Action, int);
+    callback render(DesignValues);
+    public function act(a: Action) { perform(a, 0); }
+    callback change-theme(int);
+    changed mode => { change-theme(mode); }
+    public function go(p: int) { if !modal { page = p; } }
+    public function filter-by(m: bool) { modified = m; act(Action.filter); }
+    public function reset-search() { query = ""; filter-by(false); }
+    public pure function dir-name(i: int) -> string {
+        return i == 0 ? txt("DESKTOP") : i == 1 ? txt("START_MENU") : i == 2 ? txt("START_UP") : txt("OTHER");
+    }
+}
+
+export global Theme {
+    out property <color> blue: Store.dark ? #3988ff : #1276ff;
+    out property <color> accent: Store.dark ? #7eb2ff : #0866df;
+    out property <color> bg: Store.dark ? #0c0d10 : #f4f5f7;
+    out property <color> surface: Store.dark ? #1c1d21 : #ffffff;
+    out property <color> soft: Store.dark ? #2c2e34 : #f0f1f4;
+    out property <color> divider: Store.dark ? #323339 : #ededef;
+    out property <color> ink: Store.dark ? #f6f7fc : #15171c;
+    out property <color> dim: Store.dark ? #acafb9 : #6c707c;
+    out property <color> tint: Store.dark ? #1c3355 : #e5efff;
+    out property <color> hover: Store.dark ? #ffffff11 : #101a340a;
+    out property <color> stroke: Store.dark ? #6c6e78 : #c7cad3;
+    out property <color> error: Store.dark ? #ff9393 : #ce3232;
+}

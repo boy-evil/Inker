@@ -55,9 +55,11 @@ pub fn add_corners(
         Transform::identity(),
     );
 
-    let mut paint = Paint::default();
-    paint.anti_alias = true; // 抗锯齿
-    paint.shader = shader;
+    let paint = Paint {
+        shader,
+        anti_alias: true,
+        ..Default::default()
+    };
 
     let mut pixmap = Pixmap::new(width, height)?;
     pixmap.fill_path(

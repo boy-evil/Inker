@@ -7,7 +7,6 @@ use std::str::FromStr;
 
 use super::LinkInfo;
 
-use crate::image::surface::ImageSurfaceContext;
 use crate::link::IconResourceType;
 use crate::link::env_path::resolve_env_vars;
 
@@ -125,8 +124,8 @@ fn restore_in(path: &str, directory: &Path) -> LResult<()> {
         use windows::core::Interface;
         let raw = link.shell_link.ptr();
         unsafe {
-            let shell = windows::Win32::IShellLinkW::from_raw_borrowed(&raw).unwrap();
-            shell.SetIconLocation(windows::core::w!(""), 0).ok()?;
+            let shell = windows::Win32::UI::Shell::IShellLinkW::from_raw_borrowed(&raw).unwrap();
+            shell.SetIconLocation(windows::core::w!(""), 0)?;
         }
     } else {
         link.shell_link.SetIconLocation(&icon, index)?;
@@ -137,28 +136,42 @@ fn restore_in(path: &str, directory: &Path) -> LResult<()> {
 }
 
 fn notify_change(link_path: &str) {
-    use windows::Win32::{SHCNE_UPDATEITEM, SHCNF_PATHW, SHChangeNotify};
+    use windows::Win32::UI::Shell::{SHCNE_UPDATEITEM, SHCNF_PATHW, SHChangeNotify};
     let wide = windows::core::HSTRING::from(link_path);
     unsafe {
         SHChangeNotify(
             SHCNE_UPDATEITEM,
-            SHCNF_PATHW as u32,
+            SHCNF_PATHW,
             Some(wide.as_ptr().cast()),
             None,
         );
     }
 }
 
+// The shell thumbnail may be only 32px. Reuse the largest embedded frame
+// for our own icons to avoid losing detail over successive edits.
+fn managed_frame(path: &str) -> Option<image::RgbaImage> {
+    if !super::library::managed(path) {
+        return None;
+    }
+    image::open(path).ok().map(image::DynamicImage::into_rgba8)
+}
+
+pub fn shortcut_frame(path: &str) -> Option<image::RgbaImage> {
+    let link = ShellLink::new().ok()?;
+    link.persist_file.Load(path, co::STGM::READ).ok()?;
+    let (file, _) = link.shell_link.GetIconLocation().ok()?;
+    managed_frame(&resolve_env_vars(&file))
+}
+
 struct LinkResolver {
     link: ShellLink,
-    image_surface_context: ImageSurfaceContext,
 }
 
 impl LinkResolver {
     fn new() -> LResult<Self> {
         Ok(Self {
             link: ShellLink::new()?,
-            image_surface_context: ImageSurfaceContext::new()?,
         })
     }
 
@@ -212,26 +225,15 @@ impl LinkResolver {
                 icon_type
             });
 
-        let icon_buffer = get_icon_by_path(link_path)
-            .inspect_err(|e| log::error!("{e}"))
-            .ok();
-        let icon_surface = icon_buffer.and_then(|buffer| {
-            self.image_surface_context
-                .build_surface_from_buffer(buffer.width(), buffer.height(), &buffer)
-                .inspect_err(|e| log::error!("{e}"))
-                .ok()
-        });
-
-        // let target_icon_buffer = get_icon_by_path(&link_target_path)
-        //     .inspect_err(|e| error!("{e}"))
-        //     .ok();
-        // let target_icon_surface = target_icon_buffer.and_then(|b| {
-        //     self.image_surface_context
-        //         .build_surface_from_buffer(b)
-        //         .inspect_err(|e| error!("{e}"))
-        //         .ok()
-        // });
-
+        let icon_buffer = link_icon_path
+            .as_ref()
+            .and_then(|icon| managed_frame(icon.as_ref()))
+            .or_else(|| {
+                windows_icons::get_icon_by_path_with_size(link_path, windows_icons::IconSize::Large)
+                    .or_else(|_| get_icon_by_path(link_path))
+                    .inspect_err(|e| log::error!("{e}"))
+                    .ok()
+            });
         let change_status = link_icon_path
             .as_ref()
             .is_some_and(|icon| super::library::managed(icon.as_ref()))
@@ -262,9 +264,8 @@ impl LinkResolver {
             .set_name(link_name)
             .set_path(link_path.to_owned())
             .set_icon_path(link_icon_path)
-            .set_icon_surface(icon_surface)
+            .set_icon(icon_buffer.map(std::rc::Rc::new))
             .set_target_path(link_target_path)
-            // .set_target_icon_surface(target_icon_surface)
             .set_working_directory(link_work_dir)
             .set_status(change_status)
             .to_owned())

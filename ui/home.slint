@@ -1,0 +1,256 @@
+import { ListView, ScrollView } from "std-widgets.slint";
+import { Store, Theme, Action, Shortcut } from "state.slint";
+import { Label, Note, Heading, Card, Glyph, Pill, Hit, Badge, Segments, Rule, Tile } from "kit.slint";
+
+component Location inherits Rectangle {
+    height: 40px;
+    width: min(168px, title.preferred-width + 68px);
+    border-radius: 20px;
+    background: hit.over ? Theme.tint : Theme.soft;
+    Glyph { x: 13px; width: 22px; text: "\u{ED25}"; font-size: 17px; }
+    title := Label {
+        x: 42px; width: parent.width - 68px;
+        text: Store.folder == 3 ? Store.custom-folder : Store.dir-name(Store.folder);
+    }
+    Glyph { x: parent.width - 24px; width: 12px; text: "\u{E70D}"; font-size: 11px; }
+    hit := Hit { name: title.text; clicked => { menu.show(); } }
+    menu := PopupWindow {
+        y: 46px; width: 217px; height: 204px;
+
+        Card {
+            border-color: Theme.divider; border-width: 1px;
+            for i in 4: Rectangle {
+                x: 8px; y: 10px + i * 46px; width: parent.width - 16px; height: 46px;
+                border-radius: 14px;
+                background: area.over ? Theme.soft : transparent;
+                Glyph { x: 12px; width: 22px; text: ["\u{E7F4}", "\u{ECAA}", "\u{E945}", "\u{ED25}"][i]; color: Theme.dim; }
+                Label { x: 47px; text: Store.dir-name(i); color: i == Store.folder ? Theme.accent : Theme.ink; }
+                if Store.folder == i: Glyph { x: parent.width - 30px; text: "\u{E73E}"; font-size: 16px; color: Theme.accent; }
+                area := Hit { name: Store.dir-name(i); clicked => { menu.close(); Store.perform(Action.folder,i); } }
+            }
+        }
+    }
+}
+
+component IconImage inherits Rectangle {
+    in property <image> icon;
+    if root.icon.width > 0: Image { source: root.icon; image-fit: contain; width: 100%; height: 100%; }
+    if root.icon.width == 0: Glyph { text: "\u{E8A5}"; font-size: parent.height * 0.65; color: Theme.dim; }
+}
+
+component ShortcutRow inherits Rectangle {
+    in property <int> idx;
+    in property <Shortcut> item;
+    private property <bool> selected: Store.selection.length > 0 ? item.checked : idx == Store.current;
+    height: 67px;
+    Rectangle {
+        x: 8px; y: 2px; width: root.width - 16px; height: root.height - 4px;
+        background: area.down ? Theme.soft : root.selected ? Theme.tint : area.over ? Theme.hover : transparent;
+        border-radius: 15px;
+        animate background { duration: 165ms; }
+        IconImage { x: 14px; y: 12px; width: 39px; height: 39px; icon: root.item.icon; }
+        Rectangle {
+            x: 67px; width: max(1px, parent.width - 124px - (root.item.managed ? mark.width + 10px : 0px));
+            Label {
+                width: 100%; y: 8px; height: 24px; text: root.item.name; font-size: 15px; font-weight: 600;
+                color: root.selected ? Theme.accent : Theme.ink;
+            }
+            Label { width: 100%; y: 33px; height: 21px; text: root.item.path; font-size: 12px; color: Theme.dim; }
+        }
+        mark := Badge {
+            visible: root.item.managed; text: Store.txt("MANAGED");
+            x: parent.width - 56px - self.width; y: 19px;
+            background: root.selected ? Theme.surface : Theme.tint;
+        }
+        area := Hit {
+            x: 0px; width: parent.width - 50px; name: root.item.name + " " + root.item.path;
+            clicked => { Store.perform(Action.select-row, root.idx); }
+            key-pressed(e) => {
+                if e.text == Key.UpArrow || e.text == Key.DownArrow {
+                    Store.perform(Action.select-row, Store.current + (e.text == Key.UpArrow ? -1 : 1));
+                    return accept;
+                }
+                if e.text == " " { Store.perform(Action.check, Store.current); return accept; }
+                if e.text == Key.Return { Store.perform(Action.select-row, root.idx); return accept; }
+                return reject;
+            }
+        }
+        check := Hit {
+            x: parent.width - 50px; width: 50px; name: Store.txt("CHECKED") + " " + root.item.name;
+            accessible-checkable: true; accessible-checked: root.item.checked;
+            clicked => { Store.perform(Action.check, root.idx); }
+        }
+        Rectangle {
+            width: check.down ? 18px : 22px; height: self.width;
+            x: parent.width - 28px - self.width/2; y: (parent.height - self.height)/2;
+            border-radius: self.height/2; border-width: 1.5px;
+            background: root.item.checked ? Theme.blue : transparent;
+            border-color: root.item.checked || check.over ? Theme.blue : Theme.stroke;
+            animate background, border-color, width { duration: 170ms; easing: ease-out; }
+            Glyph {
+                text: "\u{E73E}"; color: white; font-size: root.item.checked ? 13px : 1px;
+                opacity: root.item.checked ? 1 : 0;
+                animate font-size, opacity { duration: 200ms; easing: cubic-bezier(0.2,0.8,0.2,1.3); }
+            }
+        }
+    }
+}
+
+component Library inherits Card {
+    VerticalLayout {
+        x: 0px; width: 100%; height: 100%;
+        padding-top: 15px; padding-bottom: 14px; spacing: 11px;
+        HorizontalLayout {
+            padding-left: 17px; padding-right: 17px; spacing: 10px; height: 40px;
+            Location {}
+            Label { text: Store.links.length + " " + Store.txt("ITEMS"); color: Theme.dim; font-size: 13px; horizontal-stretch: 1; }
+            Segments {
+                width: 158px; labels: [Store.txt("ALL"), Store.txt("MANAGED")];
+                current: Store.modified ? 1 : 0; picked(i) => { Store.filter-by(i == 1); }
+            }
+        }
+        Rectangle {
+            vertical-stretch: 1;
+            list := ListView {
+                horizontal-scrollbar-policy: always-off;
+                for link[index] in Store.links: ShortcutRow { idx: index; item: link; }
+            }
+            if Store.links.length == 0: VerticalLayout {
+                alignment: center; spacing: 12px;
+                Glyph { text: "\u{E721}"; font-size: 34px; color: Theme.dim; height: 50px; }
+                Heading { text: Store.txt("NO_RESULTS"); horizontal-alignment: center; height: 28px; }
+                if Store.query != "" || Store.modified: HorizontalLayout {
+                    alignment: center;
+                    Pill { quiet: true; label: Store.txt("RESET_FILTER"); clicked => { Store.reset-search(); } }
+                }
+                if Store.query == "" && !Store.modified: Note { text: Store.txt("EMPTY_FOLDER"); horizontal-alignment: center; }
+            }
+        }
+        Rule {}
+        HorizontalLayout {
+            padding-left: 12px; padding-right: 16px; spacing: 8px; height: 40px;
+            Pill {
+                quiet: true; enabled: Store.links.length > 0;
+                label: Store.selection.length == Store.links.length && self.enabled ? Store.txt("CLEAR") : Store.txt("SELECT_ALL");
+                clicked => { Store.act(Action.select-all); }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            Pill { label: Store.txt("MATCH"); symbol: root.width < 480px ? "" : "\u{E895}"; enabled: Store.links.length > 0; clicked => { Store.act(Action.match-folder); } }
+            Pill { label: Store.txt("RESTORE_BATCH"); symbol: root.width < 480px ? "" : "\u{E7A7}"; enabled: Store.restore-count > 0; clicked => { Store.act(Action.restore-set); } }
+        }
+    }
+    private property <int> active: Store.current;
+    changed active => { if Store.links.length > 0 { list.ensure-row-visible(active, ScrollBehavior.smooth); } }
+    private property <int> revision: Store.revision;
+    changed revision => { list.content-y = 0px; }
+}
+
+component Meta inherits Rectangle {
+    in property <string> title;
+    in property <string> value;
+    height: 48px;
+    Label { y: 0px; width: 100%; height: 20px; font-size: 12px; color: Theme.dim; text: root.title; }
+    TextInput {
+        y: 22px; width: 100%; height: 22px; vertical-alignment: center;
+        font-size: 13px; color: Theme.ink; read-only: true; single-line: true;
+        text: root.value != "" ? root.value : "—";
+    }
+}
+
+component Preview inherits Card {
+    in property <Shortcut> item;
+    private property <bool> compact: self.height < 535px;
+    VerticalLayout {
+        padding: 19px; spacing: 10px;
+        HorizontalLayout {
+            height: 38px;
+            Heading { text: Store.txt("PREVIEW"); horizontal-stretch: 1; }
+            Pill {
+                width: 38px; height: 38px; symbol: "\u{ED25}"; description: Store.txt("LOCATION");
+                clicked => { Store.act(Action.location); }
+            }
+        }
+        ScrollView {
+            horizontal-scrollbar-policy: always-off;
+            VerticalLayout {
+                width: parent.width - 8px; spacing: root.compact ? 7px : 11px;
+                Rectangle {
+                    height: root.compact ? 116px : min(174px, root.height - 392px);
+                    Rectangle {
+                        width: self.height; height: parent.height; border-radius: self.width / 2;
+                        background: Store.dark ? #192435 : #f2f7ff;
+                        Rectangle {
+                            width: parent.width * 0.79; height: self.width; border-radius: self.width/2;
+                            background: Theme.tint;
+                        }
+                        IconImage { height: parent.height * 0.61; width: self.height; icon: root.item.icon; }
+                    }
+                }
+                Heading { text: root.item.name; font-size: 21px; height: 30px; horizontal-alignment: center; }
+                HorizontalLayout {
+                    alignment: center; height: 25px;
+                    Badge {
+                        neutral: !root.item.managed;
+                        text: Store.txt(root.item.managed ? "MANAGED" : root.item.external ? "EXTERNAL" : "DEFAULT_ICON");
+                    }
+                }
+                Rectangle { height: 1px; }
+                Pill {
+                    width: 100%; height: 44px; primary: true; label: Store.txt("CUSTOM"); symbol: "\u{E70F}";
+                    clicked => { Store.act(Action.customize); }
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Pill { horizontal-stretch: 1; label: Store.txt("CHANGE"); symbol: "\u{E91B}"; clicked => { Store.act(Action.replace-image); } }
+                    Pill { horizontal-stretch: 1; label: Store.txt("RESTORE"); symbol: "\u{E7A7}"; enabled: root.item.restorable; clicked => { Store.act(Action.restore); } }
+                }
+                Rule {}
+                Meta { title: Store.txt("ICON_SOURCE"); value: root.item.source; }
+                Meta { title: Store.txt("SHORTCUT_PATH"); value: root.item.path; }
+            }
+        }
+    }
+}
+
+component Selection inherits Card {
+    VerticalLayout {
+        padding: 19px; spacing: 12px;
+        HorizontalLayout {
+            Heading { text: Store.txt("CHECKED") + "  " + Store.selection.length; horizontal-stretch: 1; }
+            Pill { quiet: true; label: Store.txt("CLEAR"); clicked => { Store.act(Action.clear); } }
+        }
+        ListView {
+            horizontal-scrollbar-policy: always-off;
+            for entry in Store.selection: Rectangle {
+                height: 46px;
+                IconImage { x: 2px; width: 28px; height: 28px; icon: entry.icon; }
+                Label { x: 42px; width: parent.width - 54px; text: entry.name; }
+            }
+        }
+        Rule {}
+        Note { text: Store.selection.length > 1 ? Store.txt("STYLE_HINT") : Store.txt("EDIT_HINT"); }
+        Pill { width: 100%; primary: true; label: Store.txt("STYLE_SELECTED"); symbol: "\u{E70F}"; clicked => { Store.act(Action.edit-set); } }
+    }
+}
+
+export component Home inherits Rectangle {
+    HorizontalLayout {
+        x: 0px; width: 100%; height: 100%;
+        spacing: 16px;
+        Library { horizontal-stretch: 1; }
+        Rectangle {
+            width: clamp(root.width * 0.355, 276px, 388px);
+            if Store.selection.length > 0: Selection {}
+            if Store.selection.length == 0 && Store.links.length > 0: Preview { item: Store.links[Store.current]; }
+            if Store.links.length == 0: Card {
+                VerticalLayout {
+                    alignment: center; spacing: 16px; padding: 20px;
+                    HorizontalLayout { alignment: center; Tile { symbol: "\u{E91B}"; } }
+                    Heading { text: Store.txt("CREATE_ICON"); horizontal-alignment: center; }
+                    Note { text: Store.txt("DROP_HINT"); horizontal-alignment: center; }
+                    Pill { primary: true; width: 100%; label: Store.txt("PICK_ICON"); clicked => { Store.act(Action.pick-image); } }
+                }
+            }
+        }
+    }
+}

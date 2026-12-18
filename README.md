@@ -1,4 +1,4 @@
-> **当前 2.0 版本**　请先看 [新版操作指南](使用说明.md)。单文件便携版内置简体中文和美式英文资源，首次运行自动解压并缓存。开发者可参考[单文件打包步骤](packaging/README.md)。以下为原版功能和截图存档。新版在 Windows 原生界面中采用 [Miuix](https://compose-miuix-ui.github.io/miuix/zh_CN/) 风格。左侧导航随窗口宽度收起，快捷方式列表与预览并排显示。编辑器支持独立的明暗预览底板、HEX 和预设配色。未提供原版命令行及修改 EXE 文件的功能。
+> **当前 2.0 版本**　请先看 [新版操作指南](使用说明.md)。Rust + Slint 单文件便携版 `LinkEcho-Slint-x64.exe` 只内置简体中文和英文界面资源，直接启动，无需解压运行库。开发者可参考[单文件打包步骤](packaging/README.md)。以下为原版功能和截图存档。新版在 Slint 中实现了 [Miuix](https://compose-miuix-ui.github.io/miuix/zh_CN/) 风格。左侧导航随窗口宽度收起，快捷方式列表与预览并排显示。编辑器支持独立的明暗预览底板、HEX 和预设配色。未提供原版命令行及修改 EXE 文件的功能。
 
 ![image](screenshots/app.png)
 

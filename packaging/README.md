@@ -1,24 +1,23 @@
-# LinkEcho 单文件打包
+# LinkEcho 单文件便携版
 
-在 Windows x64 上使用 PowerShell 7、Windows SDK 中的 MakePri 和 mt，以及 .NET Framework 4.x 的 csc。启动器使用 .NET Framework 4.5 及以上的压缩 API。主程序仍使用 Rust 和 WinUI。
+在 Windows x64 安装 Rust MSVC 工具链、Visual Studio 的 C++ 构建工具、Windows SDK 和 PowerShell 7。SDK 中的资源编译器用于嵌入图标、版本信息和权限清单。
 
-从项目根目录运行。先准备版本一致的 WinUI 自包含运行库、对应的运行时清单及 Release 主程序。运行时清单需要包含 WinUI 激活信息，由项目的 build.rs 合入管理员权限声明。
-
-```powershell
-$env:LINKECHO_RUNTIME_MANIFEST = (Resolve-Path 'target/inspect/portable/app.manifest').Path
-cargo build --locked --release
-if ($LASTEXITCODE -eq 0) {
-    ./packaging/single-file.ps1 -RuntimeDir ./target/portable -App ./target/release/LinkEcho.exe
-}
-```
-
-若已有完整的目录版，也可直接打包。
+在项目根目录运行以下命令。
 
 ```powershell
-$bundle = './target/LinkEcho-2.0-Miuix-x64'
-./packaging/single-file.ps1 -RuntimeDir $bundle -App "$bundle/LinkEcho.exe"
+cargo test --locked
+./packaging/single-file.ps1
 ```
 
-输出为 `target/LinkEcho-2.0-Miuix-x64.exe`，可用 `-OutputFile` 指定其他路径。只分发这一个文件。脚本保留 zh-CN 和 en-US 的 MUI 文件，并重建 4 个 PRI 索引。构建过程中会检查语言、资源数量、首次解压、并发启动、缓存复用和损坏修复。测试使用独立目录，不启动管理员程序。
+脚本执行 `cargo build --locked --release`，读取 Cargo 报告的可执行文件，核对 x64 架构并将它原样复制到 `target/LinkEcho-Slint-x64.exe`。如果设置了 `CARGO_TARGET_DIR`，输出位置会随之改变。依赖已缓存时可传入 `-Offline`。
 
-启动器按清单摘要将运行文件缓存在 `%ProgramData%\LinkEcho.Runtime`，限制缓存目录访问权限，校验每个文件的 SHA-256。若目录包含意外的文件或链接，启动器会停止。关闭程序后可清理运行缓存，下次启动会重新生成。快捷方式图标与还原记录独立保存在用户的 `%LOCALAPPDATA%\LinkEcho\Icons`。
+只需分发这个 EXE。Slint 界面在构建阶段编译，软件渲染器和程序资源一同链接进 EXE。应用文案只包含 `locales/app.yml` 中的 `zh` 和 `en`。字体、文件选择器和 Shell 集成使用 Windows 系统组件。启动时不会展开运行库，也不依赖旧版缓存。
+
+在 Visual Studio 开发者 PowerShell 中可以检查生成物。
+
+```powershell
+dumpbin /dependents .\target\LinkEcho-Slint-x64.exe
+Get-FileHash .\target\release\LinkEcho.exe, .\target\LinkEcho-Slint-x64.exe
+```
+
+正式版沿用管理员权限清单。运行时生成的图标、还原记录、匹配偏好以及小箭头设置请参阅[使用说明](../使用说明.md)。

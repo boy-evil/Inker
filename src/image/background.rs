@@ -41,7 +41,7 @@ impl BackgroundSource {
             Gradient::None(color) => {
                 let (r, g, b, a) = color;
                 let mut buffer = vec![0; (width * height * 4) as usize];
-                for pixel in buffer.chunks_exact_mut(4) {
+                for pixel in buffer.as_chunks_mut::<4>().0 {
                     pixel.copy_from_slice(&[r, g, b, a]);
                 }
                 Some(buffer)
@@ -108,13 +108,13 @@ fn to_gradient_stops(colors: &GradientColors) -> Result<Vec<GradientStop>> {
 
             // 自动补齐：如果第一个不在 0.0，复制第一个颜色到 0.0
             if sorted.first().unwrap().0 > 0.0 {
-                let first_color = sorted[0].1.clone();
+                let first_color = sorted[0].1;
                 sorted.insert(0, (0.0, first_color));
             }
 
             // 自动补齐：如果最后一个不在 1.0，复制最后一个颜色到 1.0
             if sorted.last().unwrap().0 < 1.0 {
-                let last_color = sorted.last().unwrap().1.clone();
+                let last_color = sorted.last().unwrap().1;
                 sorted.push((1.0, last_color));
             }
 
@@ -149,8 +149,10 @@ fn create_liner_gradient(
     let shader = LinearGradient::new(start, end, stops, SpreadMode::Pad, Transform::identity())
         .ok_or("failed to create linear gradient")?;
 
-    let mut paint = Paint::default();
-    paint.shader = shader;
+    let paint = Paint {
+        shader,
+        ..Default::default()
+    };
 
     let mut pixmap = Pixmap::new(width, height).ok_or("failed to create pixmap")?;
     let rect = Rect::from_xywh(0.0, 0.0, width as f32, height as f32).unwrap();
@@ -183,8 +185,10 @@ fn create_radial_gradient(
     )
     .ok_or("failed to create radial gradient")?;
 
-    let mut paint = Paint::default();
-    paint.shader = shader;
+    let paint = Paint {
+        shader,
+        ..Default::default()
+    };
 
     let mut pixmap = Pixmap::new(width, height).ok_or("failed to create pixmap")?;
     let rect = Rect::from_xywh(0.0, 0.0, width as f32, height as f32).unwrap();
@@ -217,6 +221,6 @@ fn gradients_and_solid_fill_the_canvas() {
             .buffer
             .unwrap();
         assert_eq!(data.len(), 30 * 20 * 4);
-        assert!(data.chunks_exact(4).all(|p| p[3] == 255));
+        assert!(data.as_chunks::<4>().0.iter().all(|p| p[3] == 255));
     }
 }

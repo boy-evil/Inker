@@ -7,8 +7,8 @@ IDI_ICON_MAIN ICON "logo.ico"
 #include <winresrc.h>
 
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION     0,3,0,0
-PRODUCTVERSION  0,3,0,0
+FILEVERSION     2,0,0,0
+PRODUCTVERSION  2,0,0,0
 FILEFLAGSMASK   0x3fL
 #ifdef _DEBUG
 FILEFLAGS       0x1L
@@ -25,12 +25,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName",      "iKineticate\0"
             VALUE "FileDescription",  "LinkEcho\0"
-            VALUE "FileVersion",      "0.3.0.0\0"
+            VALUE "FileVersion",      "2.0.0.0\0"
             VALUE "InternalName",     "LinkEcho\0"
             VALUE "LegalCopyright",   "Copyright (C) 2024 iKineticate\0"
             VALUE "OriginalFilename", "LinkEcho.exe\0"
             VALUE "ProductName",      "LinkEcho\0"
-            VALUE "ProductVersion",   "0.3.0.0\0"
+            VALUE "ProductVersion",   "2.0.0.0\0"
         END
     END
     BLOCK "VarFileInfo"
