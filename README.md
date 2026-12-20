@@ -1,214 +1,78 @@
-> **当前 2.0 版本**　请先看 [新版操作指南](使用说明.md)。Rust + Slint 单文件便携版 `LinkEcho-Slint-x64.exe` 只内置简体中文和英文界面资源，直接启动，无需解压运行库。开发者可参考[单文件打包步骤](packaging/README.md)。以下为原版功能和截图存档。新版在 Slint 中实现了 [Miuix](https://compose-miuix-ui.github.io/miuix/zh_CN/) 风格。左侧导航随窗口宽度收起，快捷方式列表与预览并排显示。编辑器支持独立的明暗预览底板、HEX 和预设配色。未提供原版命令行及修改 EXE 文件的功能。
+# LinkEcho 2.0
 
-![image](screenshots/app.png)
+简体中文 · [English](README-en.md)
 
-<h3 align="center"> 简体中文 | <a href='./README-en.md'>English</a></h3>
+LinkEcho 是一款适用于 Windows x64 的快捷方式图标编辑器。你可以给一组快捷方式统一加上圆角和背景，按文件名批量换图，或把设计导出为多尺寸 ICO。替换图标只修改 `.lnk` 的图标引用，目标程序和启动参数保持不变。
 
-# LinkEcho
+## 第一次换图
 
-一键批量更换/还原快捷方式图标，个性化自定义图标设计，让您的桌面焕然一新！
+正式版是单文件程序。复制 `LinkEcho-Slint-x64.exe` 到本机后双击运行，在 Windows 提示时允许管理员权限。取消授权会退出程序。只有源码时，请先看[从源码构建](#从源码构建)。
 
-One-click batch replace/restore shortcut icons, personalized custom icon design, and make your desktop look brand new!
+1. 打开「快捷方式」。默认显示桌面，也可以切换到「开始菜单」「启动」或「其他文件夹…」。前三个目录会同时列出个人和公共位置的快捷方式。
+2. 在右上角搜索名称，点击列表中的一行查看预览。预览区的文件夹按钮可以打开快捷方式所在目录。
+3. 点击「自定义图标」编辑现有图标，或点击「换图」选择新素材。
+4. 调整预览后，点击「替换原图标」写入快捷方式。只想导出文件时，点击「另存为 ICO」。
 
-- **极简操作**: 选择匹配图标即可批量更换快捷方式图标，无需逐一手动设置  
-- **图标自定**: 自由调节快捷方式原图标/新图标尺寸与圆角，支持纯色/渐变色背景层，亦可调节其尺寸与圆角
-- **格式广泛**: 支持 ICO/PNG/SVG/BMP/WEBP/TIFF/EXE 格式
-- **场景支持**: 覆盖桌面、开始菜单及任意文件夹中的快捷方式  
-- **还原图标**: 随时一键恢复快捷方式图标默认状态
+> **请保留图标目录。** 换图后，快捷方式会直接引用 `%LOCALAPPDATA%\LinkEcho\Icons` 里的 ICO。删除正在使用的文件会影响图标显示。可以从「工具」→「图标目录」打开该目录。
 
-# 使用
+## 制作图标
 
-## 🔒 管理员权限说明
+在「图标编辑」里点击「选择快捷方式」或「选择图标」，也可以直接拖入单张图片，或拖入一个或多个 `.lnk` 文件。如果资源管理器无法拖入文件，请使用这两个按钮。从素材开始制作时，点击「替换原图标」后再选择目标快捷方式。
 
-**为何需要管理员权限？**  
-`所有用户文件夹`、`开始菜单`、`任务栏`等位置的快捷方式受Windows权限保护，Windows要求临时提升权限方可修改快捷方式属性。
+支持 ICO、PNG、SVG、BMP、WebP、TIFF（`.tif` 或 `.tiff`）和 EXE。LinkEcho 只从 EXE 提取图标。
 
-**安全承诺**  
-✅ 不收集任何数据  
-✅ 无网络传输行为  
-✅ 权限仅用于修改快捷方式图标路径（杀毒软件可能识别并阻止）
+| 编辑区域 | 操作 |
+| --- | --- |
+| 图标预览 | 切换「浅色」和「深色」检查透明边缘。预览底色不会写入图标。 |
+| 图标 | 调整图案大小和圆角。看不到背景时，先缩小图案。 |
+| 背景 | 选择透明、纯色、线性渐变或径向渐变。使用预设色或六位 HEX 色值（如 `#4578F2`），调整背景大小、圆角、不透明度和线性渐变方向。 |
+| 旋转与位置 | 旋转图案，调整水平和垂直偏移。超出画布的部分会被裁掉。 |
 
-## ✨ 特点
+「重置参数」保留当前素材并恢复默认效果。「清空并新建」清除当前素材和目标。选择「另存为 ICO」会生成一个包含 16、32、48、64、128 和 256 像素六种尺寸的文件。
 
-<details>
-<summary>📝 1.更换所有图标</summary>
+## 批量修改
 
-#### 图标匹配规则
-- **格式支持**：`ICO`、`PNG`、`SVG`、`BMP`、`WEBP`、`TIFF`、`EXE`
+**点击一行只会切换预览。** 使用行右侧的圆形勾选框限定范围。「批量匹配」和「批量还原」优先处理勾选项，未勾选时处理当前筛选结果。切换目录、更改搜索或筛选条件、刷新列表都会清空勾选。确认前请核对数量和示例。
 
-  非.ico的图标会转换为.ico图标，并存储在应用目录
+### 给多个图标应用相同样式
 
-- **智能匹配**：图标文件需满足以下条件之一：
-  ```bash
-  # 精确匹配（最高优先级）
-  快捷方式名 = "Visual Studio" → 图标名 = "Visual Studio.png"
-  
-  # 包含匹配（次要优先级）
-  快捷方式名 = "Chrome" → 图标名 = "Chrome Beta.ico"
-  快捷方式名 = "Chrome Canary" → 图标名 = "Chrome"
-  ```
+勾选多个快捷方式，点击「统一编辑」。编辑器预览第一项。调整好样式后点击「应用到选中项」，每项会保留自己的图案。如果在编辑时另选或拖入一张图片，所有选中项都会改用这张图片。
 
-> **⚠️UWP/WSA 应用限制**：
->  ```diff
->  - 更换后无法通过本工具恢复默认图标   
->  + 恢复方法：需手动删除快捷方式并重新创建
->  ```
+### 按名称匹配素材
 
-![Change All](screenshots/change_all.gif)
-</details>
+点击「批量匹配」，选择图标文件夹。程序只读取该文件夹的第一层，比较文件名时忽略扩展名和大小写。
 
+| 快捷方式 | 文件夹里的候选素材 | 结果 |
+| --- | --- | --- |
+| `Mail.lnk` | `Mail.png`、`Mail Blue.ico` | 优先使用同名的 `Mail.png` |
+| `Mail.lnk` | `Mail Blue.ico` | 开启包含匹配时使用该文件 |
+| `Mail.lnk` | `Mail.png`、`Mail.ico` | 同名候选有两个，跳过 |
 
-<details>
-<summary>♻️ 2.恢复默认图标</summary>
+没有同名文件时，默认允许一个名称包含另一个名称。可以在「设置」中关闭此选项。没有匹配项或同一优先级有多个候选时，程序会跳过该快捷方式。
 
-- **普通快捷方式**：通过「恢复图标」按钮恢复 或「恢复所有图标」按钮一键恢复
-- **UWP/WSA 快捷方式**：需手动重建快捷方式（工具界面 -「创建应用快捷方式」 - 创建指定快捷方式）
+## 还原图标
 
-![Restore All](screenshots/restore_all.gif)
-</details>
+- **还原单项**　点击快捷方式，在预览区选择「还原」。有匹配的记录时恢复首次替换前的图标。没有记录时会清除自定义图标引用，改用系统默认图标，这也适用于其他工具设置的图标。
+- **批量还原**　切换到「已替换」查看当前目录中由 LinkEcho 管理的快捷方式。点击「批量还原」并确认。此操作只处理范围内由 LinkEcho 管理的图标。
 
+每个生成的 ICO 旁边都有一个同名 JSON，记录快捷方式路径、首次替换前的图标路径和资源序号。**JSON 不包含原图像。** 请同时保留原图标文件、生成的 ICO 和对应的 JSON。程序会核对快捷方式路径，建议先还原，再移动或重命名快捷方式。
 
-<details>
-<summary>🎨 3.图标自定设计</summary>
+## 工具与设置
 
-#### 一、快捷方式图标自定义
-##### 操作路径:
-```bash
-主页 → 选中快捷方式 → 自定义 → 调整预览 → 替换原图标
-编辑 → 选择快捷方式 → 调整预览 → 替换原图标
+- **创建应用快捷方式**　在「工具」中点击「载入应用」，搜索已安装的应用（包括 UWP 应用），点击「创建」并选择目标文件夹。遇到同名文件时，请换一个位置。
+- **快捷方式小箭头**　在「工具」中选择「隐藏箭头」或「恢复箭头」。此设置需要管理员权限，影响所有用户，注销并重新登录后生效。隐藏箭头会写入 `%WINDIR%\LinkEcho-transparent.ico` 并修改系统注册表。检测到其他工具的箭头设置时，LinkEcho 会保留原配置。
+- **外观与语言**　在「设置」中选择浅色、深色或跟随系统，以及简体中文或英文。右上角也可快速切换明暗主题。主题和语言仅在本次运行中有效，系统对话框使用 Windows 的显示语言。匹配偏好保存在 `%LOCALAPPDATA%\LinkEcho\match-mode.txt`。
+- **导航**　窗口变窄时左侧导航栏自动收起。在「快捷方式」页按 `F5` 刷新，在其他页面按 `Esc` 返回列表。左侧「帮助」提供常用操作说明。
+
+## 从源码构建
+
+项目使用 Rust 和 Slint。请在 Windows x64 上安装 Rust MSVC 工具链、Visual Studio C++ 构建工具、Windows SDK 和 PowerShell 7，然后在项目根目录运行以下命令。
+
+```powershell
+cargo test --locked
+./packaging/single-file.ps1
 ```
 
-也可以点「选择图标」换用其他图片，原先选定的快捷方式会保留。若先从图片开始，点「替换原图标」时再选择目标 `.lnk`。只想导出时，点「另存为 ICO」。
+默认输出为 `target/LinkEcho-Slint-x64.exe`。离线构建和文件校验方法见[单文件打包说明](packaging/README.md)。
 
-替换只修改目标快捷方式的图标引用。生成的 ICO 保存在 `%LOCALAPPDATA%\LinkEcho\Icons`，使用期间请保留对应文件。
-
-##### 调节项：  
-- **图标尺寸**：0~100%
-- **图标圆角**：0~128px(IOS图标圆角：58px)
-- **背景层**：
-  - 支持 CSS 颜色语法（HEX/RGB/HSL/linear-gradient）[渐变色网页](https://cssgradient.io/)
-  - 支持调节背景层大小及圆角
-  ```css
-  /* 纯色示例 */
-  background: #FFFFFF;
-  background: rgb(255, 255, 255);
-
-  /* 渐变示例 */
-  <!-- 渐变黑色 -->
-  background: linear-gradient(45deg, #262626 40%, #444444);
-  <!-- 浅蓝色 -->
-  background: linear-gradient(to top, #83a4d4 10%, #b6fbff);
-  ```
-
-#### 二、独立图标创作与保存  
-##### 操作路径：`编辑` → `选择图标` → `另存为 ICO`
-
-##### 图标格式：`ICO`、`PNG`、`SVG`、`BMP`、`WEBP`、`TIFF`、`EXE`
-
-#### 保存路径：在「另存为 ICO」对话框中选择。
-
-![Customize Icon](screenshots/customize_icon.gif)
-</details>
-
-
-<details>
-<summary>📁 4.载入快捷方式</summary>
-
-- 支持载入桌面、开始菜单或其他文件夹中的快捷方式
-- 谨慎更换开始菜单快捷方式图标，如需更换请备份快捷方式
-
-</details>
-
-
-<details>
-<summary>🧹 5.清理图标缓存</summary>
-
-- 清理系统图标缓存，刷新图标
-- 系统磁盘清理：`Win+R` → `cleanmgr` → `C盘` → `缩略图` → `确认`
-
-</details>
-
-
-<details>
-<summary>📂 6.打开图标目录</summary>
-
-- 存放自定义图标，以及更换快捷方式图标为非.ico的图标时，目标图标转化为.ico的图标
-
-</details>
-
-
-<details>
-<summary>➕ 7.创建快捷方式</summary>
-
-- 打开系统应用快捷方式目录
-- 支持创建UWP、APP等快捷方式
-
-</details>
-
-
-<details>
-<summary>🧪 8.更换EXE图标</summary>
-
-- ⚠️目前为实验室功能，可更换.exe程序图标，但可能破坏程序清单导致程序异常，谨慎使用
-
-</details>
-
-
-<details>
-<summary>⌨️ 9.命令行支持</summary>
-
-#### 支持通过命令行操作（需要管理员权限）：
-```bash
-# 更换单个快捷方式图标（参数顺序不可调换，-c是小写）
-LinkEcho.exe -c "快捷方式路径" "图标路径"
-
-# 批量更换图标（参数顺序不可调换，-C是大写）
-LinkEcho.exe -C "快捷方式目录" "图标目录"
-
-# 当仅指定一个参数时（默认处理桌面快捷方式）
-LinkEcho.exe -C "图标目录"
-```
-
-> **⚠️ 注意**  
-> - 命令行操作仍需要管理员权限  
-> - 参数严格区分大小写（-c 和 -C 功能不同）  
-> - 路径包含空格时需使用双引号包裹
-
-#### 桌面深浅主题切换方案：
-1. 准备浅色/深色两套主题图标包
-2. 配合[AutoDarkMode](https://github.com/AutoDarkMode/Windows-Auto-Night-Mode)软件
-3. 在AutoDarkMode的脚本中调用对应命令
-
-</details>
-
-
-## 下载
-
-Github: [LinkEcho](https://github.com/iKineticate/LinkEcho/releases)
-
-蓝奏云: [LinkEcho](https://wwxv.lanzoul.com/b009gzw4dg) (密码: 6666)
-
-
-## 已知问题
-1. 调节窗口大小困难，目前为Dioxus框架问题，需等待[ISSUES](https://github.com/DioxusLabs/dioxus/issues/3128)解决
-
-2. UWP和WSA应用的快捷方式不支持恢复默认图标，如需恢复默认图标需手动创建
-
-3. 无法载入开始菜单中的UWP快捷方式以进一步更换图标，可创建该快捷方式并移至开始菜单即可代替
-
-## 感谢
-
-图标: [IconFont](https://www.iconfont.cn)
-
-LOGO: [Freepik](https://www.flaticon.com/authors/freepik)
-
-CSS UI: [UIVERSE](https://uiverse.io/)
-
-## GUI based on Dioxus
-
-<p>
-    <p align="center" >
-      <img src="https://raw.githubusercontent.com/DioxusLabs/dioxus/8b4ccb7817a98379eff2f348f55bbd84f9f12ea3/notes/splash-header-darkmode.svg" style="width: 80%; height: auto;">
-      <br>
-    </p>
-</p>
+应用图标由 [Freepik](https://www.flaticon.com/authors/freepik) 设计。

@@ -1,209 +1,78 @@
-> **Version 2.0** ships as a single Windows x64 executable built with Rust and Slint. It includes Simplified Chinese and English UI resources and runs without extracting runtime files. See the [build instructions](packaging/README.md). The interface is inspired by [Miuix](https://compose-miuix-ui.github.io/miuix/). The navigation rail collapses in narrow windows. Select a shortcut in the list to preview, customize or restore it in the right pane. The Light and Dark controls above the editor preview switch the canvas between light and dark without changing the exported icon. Check multiple rows to apply a shared style. With no rows checked, matching and restoring use the filtered list. Only LinkEcho icons qualify for batch restore. Keep generated ICO and JSON files in `%LOCALAPPDATA%\LinkEcho\Icons` with the original resources available. Tools includes app shortcut creation and arrow settings. The material below documents the earlier UI. The current editor accepts HEX colors and presets. Legacy command-line flags and EXE modification are not included.
+# LinkEcho 2.0
 
-![image](screenshots/app.png)
+[简体中文](README.md) · English
 
-<h3 align="center">English | <a href='./README.md'>简体中文</a></h3>
+LinkEcho is a shortcut icon editor for Windows x64. Give a group of shortcuts matching corners and backgrounds, assign icons by filename, or export a multi-size ICO. Replacing an icon changes only the icon reference in the `.lnk` file. The target application and its launch arguments stay intact.
 
-# LinkEcho
+## Change your first icon
 
-One-click batch replace/restore shortcut icons, personalized custom icon design, and make your desktop look brand new!
+Copy the standalone `LinkEcho-Slint-x64.exe` to your PC and double-click it. Approve the Windows administrator prompt to start the app. Canceling the prompt exits the app. If you have the source code, follow the [build instructions](#build-from-source) first.
 
-- **Simplified Operation**: Batch replace shortcut icons by matching patterns - no manual adjustments required  
-- **Custom Design**: Freely adjust original/new icon dimensions & corner radius. Supports solid/gradient background layers with adjustable sizes
-- **Format Support**: ICO/PNG/SVG/BMP/WEBP/TIFF/EXE formats
-- **Multi-scenario**: Works on desktop, Start Menu, and shortcuts in any folder  
-- **Icon Restoration**: Restore shortcut icons to default with one click
+1. Open **Shortcuts**. The list starts on **Desktop**. You can also choose **Start menu**, **Startup**, or **Other folder…**. The three system locations include both personal and shared shortcuts.
+2. Search by name in the upper right and click a row to preview its icon. The folder button in the preview opens the folder containing the shortcut.
+3. Choose **Customize icon** to edit the current icon or **Change** to pick a different image.
+4. Adjust the design and choose **Replace icon** to update the shortcut. To export a file without changing the shortcut, choose **Save as ICO**.
 
-# Usage
+> **Keep the icon folder.** Shortcuts point directly to ICO files in `%LOCALAPPDATA%\LinkEcho\Icons`. Deleting an active ICO can break the shortcut’s icon. Open the folder from **Tools** → **Icon folder**.
 
-## 🔒 Administrator Privileges
+## Create an icon
 
-**Why required?**  
-Shortcuts in `All Users` folders, `Start Menu`, and `Taskbar` are protected by Windows permissions. Temporary privilege elevation is needed to modify shortcut properties.
+In **Editor**, choose **Pick shortcut** or **Pick image**. You can also drop a single image or one or more `.lnk` files onto the window. If Windows Explorer blocks drag and drop, use the picker buttons. When you start with an image, **Replace icon** prompts you to select a target shortcut.
 
-**Security Assurance**  
-✅ No data collection  
-✅ No network operations  
-✅ Permission only used for modifying shortcut icon paths (Antivirus may flag)
+Supported sources include ICO, PNG, SVG, BMP, WebP, TIFF (`.tif` or `.tiff`), and EXE. LinkEcho reads icons from EXE files without modifying them.
 
-## ✨ Features
+| Area | What you can do |
+| --- | --- |
+| Preview | Switch between **Light** and **Dark** to inspect transparent edges. The preview color stays out of the exported icon. |
+| Icon | Adjust the size and corner radius. Reduce the size to reveal more of the background. |
+| Background | Choose **None**, **Solid**, **Linear**, or **Radial**. Pick a preset or enter a six-digit HEX color such as `#4578F2`. Adjust size, corners, opacity, and the angle of a linear gradient. |
+| Transform | Rotate the image or shift it horizontally and vertically. The canvas clips anything outside its edges. |
 
-<details>
-<summary>📝 1.Batch Icon Replacement</summary>
+**Reset** restores the default adjustments while keeping your image. **Start over** clears the image and target shortcuts. **Save as ICO** creates one file containing 16, 32, 48, 64, 128, and 256 pixel icons.
 
-#### Icon Matching Rules
-- **Supported Formats**: `ICO`, `PNG`, `SVG`, `BMP`, `WEBP`, `TIFF`, `EXE`
+## Change multiple shortcuts
 
-  Non-.ico icons will be converted and stored in app directory
+**Clicking a row only changes the preview.** Use the circle on the right of each row to check items. **Match icons** and **Restore icons** use checked items first. With nothing checked, they use all results that pass the current filters. Switching folders, changing the search or filters, and refreshing the list clear the checkmarks. Review the count and examples before confirming.
 
-- **Matching Logic**:
-  ```bash
-  # Exact match (highest priority)
-  Shortcut: "Visual Studio" → Icon: "Visual Studio.png"
-  
-  # Partial match (secondary)
-  Shortcut: "Chrome" → Icon: "Chrome Beta.ico"
-  Shortcut: "Chrome Canary" → Icon: "Chrome"
-  ```
+### Apply one style to several icons
 
-> **⚠️UWP/WSA Limitations**:
->  ```diff
->  - Cannot restore default icons via this tool  
->  + Fix: Manually delete and recreate shortcuts
->  ```
+Check several shortcuts and choose **Edit together**. The editor previews the first item. Adjust the style and choose **Apply to selection** to apply the same edits while keeping each shortcut’s own image. Picking or dropping a new image in the editor gives every selected shortcut that image.
 
-![Change All](screenshots/change_all.gif)
-</details>
+### Match icons by name
 
+Choose **Match icons** and select a folder of images. LinkEcho reads only the top level of that folder and ignores filename extensions and letter case when matching.
 
-<details>
-<summary>♻️ 2.Restore Default Icons</summary>
+| Shortcut | Available files | Result |
+| --- | --- | --- |
+| `Mail.lnk` | `Mail.png`, `Mail Blue.ico` | The exact match `Mail.png` wins |
+| `Mail.lnk` | `Mail Blue.ico` | Used when partial matching is on |
+| `Mail.lnk` | `Mail.png`, `Mail.ico` | Skipped because two files match exactly |
 
-- **Normal Shortcuts**: Restore via button or "Restore All"
-- **UWP/WSA Shortcuts**: Manually recreate via tool's shortcut creator
+If there is no exact match, LinkEcho checks whether one name contains the other. This option is on by default and can be disabled in **Settings**. LinkEcho skips shortcuts with no match or a tie at the same priority.
 
-![Restore All](screenshots/restore_all.gif)
-</details>
+## Restore icons
 
+- **One shortcut** — Click its row and choose **Restore** in the preview. A matching record restores the icon from before the first edit. Without a record, LinkEcho clears the custom reference and uses the system default. This also applies to icons set by other tools.
+- **Multiple shortcuts** — Choose **Modified** to see shortcuts managed by LinkEcho in the current folder. Choose **Restore icons** and confirm. Batch restore only affects LinkEcho-managed icons within the current selection or filtered results.
 
-<details>
-<summary>🎨 3.Icon Customization</summary>
+Each generated ICO has a matching JSON file that records the shortcut path, original icon path, and resource index. **The JSON file does not contain the original image.** Keep the original icon file, the generated ICO, and its JSON file. LinkEcho checks the shortcut path against the record, so restore the icon before moving or renaming the shortcut.
 
-#### A. Shortcut Icon Design
-##### Access Path:
-```bash
-Home → Select a shortcut → Custom → Adjust preview → Replace icon
-Edit → Select shortcut → Adjust preview → Replace icon
+## Tools and settings
+
+- **App shortcuts** — Open **Tools**, choose **Load apps**, and search for an installed app, including UWP apps. Choose **Create** and pick a destination folder. If a file with that name already exists, choose another location.
+- **Shortcut arrows** — In **Tools**, choose **Hide arrows** or **Show arrows**. This change requires administrator rights, affects all users, and takes effect after you sign out and back in. Hiding arrows writes `%WINDIR%\LinkEcho-transparent.ico` and updates the Windows registry. LinkEcho leaves another tool’s arrow customization in place.
+- **Appearance and language** — In **Settings**, choose **Light**, **Dark**, or **System**, and select Simplified Chinese or English. The upper-right button also switches themes. Theme and language choices last for the current session. System dialogs use the Windows display language. The matching preference persists in `%LOCALAPPDATA%\LinkEcho\match-mode.txt`.
+- **Navigation** — The sidebar collapses in narrow windows. Press `F5` to refresh **Shortcuts** or `Esc` to return from another page. **Help** in the sidebar covers common tasks.
+
+## Build from source
+
+LinkEcho uses Rust and Slint. On Windows x64, install the Rust MSVC toolchain, Visual Studio C++ Build Tools, the Windows SDK, and PowerShell 7. Run these commands from the project root.
+
+```powershell
+cargo test --locked
+./packaging/single-file.ps1
 ```
 
-Use **Select icon** to change the source image while keeping the selected shortcut. If you start with an image, **Replace icon** prompts you to choose a target `.lnk`. **Save as ICO** exports a copy without changing the shortcut.
+The default output is `target/LinkEcho-Slint-x64.exe`. Once dependencies are cached, pass `-Offline` to the [packaging script](packaging/single-file.ps1) for an offline build. The script verifies the x64 architecture and checks that the copy matches the compiled binary.
 
-Replacement updates only the selected shortcut's icon reference. Keep the generated ICO in `%LOCALAPPDATA%\LinkEcho\Icons` while the shortcut uses it.
-
-##### Customization Options:  
-- **Icon Size**: 0~100%
-- **Corner Radius**: 0~128px  
-- **Background Layer**:
-  - Supports CSS color syntax (HEX/RGB/HSL/linear-gradient) [Learn gradients](https://cssgradient.io/)
-  - Adjustable size and corner radius
-  ```css
-  /* Solid example */
-  background: #FFFFFF;
-  background: rgb(255, 255, 255);
-
-  /* Gradient examples */
-  <!-- Dark gradient -->
-  background: linear-gradient(45deg, #262626 40%, #444444);
-  <!-- Light blue -->
-  background: linear-gradient(to top, #83a4d4 10%, #b6fbff);
-  ```
-
-#### B. Icon Creation & Export  
-##### Access: `Edit` → `Select icon` → `Save as ICO`
-
-##### Input Formats: `ICO`, `PNG`, `SVG`, `BMP`, `WEBP`, `TIFF`, `EXE`
-
-Choose the export location in the **Save as ICO** dialog.
-
-![Customize Icon](screenshots/customize_icon.gif)
-</details>
-
-
-<details>
-<summary>📁 4.Load Shortcuts</summary>
-
-- Load shortcuts from desktop, Start Menu, or any folder
-- Backup Start Menu shortcuts before modification
-
-</details>
-
-
-<details>
-<summary>🧹 5.Clear Icon Cache</summary>
-
-- Clear system icon cache to refresh display
-- System cleanup: `Win+R` → `cleanmgr` → `C:` → `Thumbnails` → `OK`
-
-</details>
-
-
-<details>
-<summary>📂 6.Open Icon Directory</summary>
-
-- Stores custom icons and converted .ico files
-
-</details>
-
-
-<details>
-<summary>➕ 7.Create Shortcuts</summary>
-
-- Access system app shortcut locations
-- Create UWP/APP shortcuts
-
-</details>
-
-
-<details>
-<summary>🧪 8.EXE Icon Replacement (Lab)</summary>
-
-- ⚠️Experimental feature - Modifying .exe icons may break manifests
-
-</details>
-
-
-<details>
-<summary>⌨️ 9. Command Line Support</summary>
-
-#### Supported command line operations (requires administrator privileges):
-```bash command.sh
-# Change single shortcut icon (parameter order is strict, -c is lowercase)
-LinkEcho.exe -c "shortcut_path" "icon_path"
-
-# Batch change icons (parameter order is strict, -C is uppercase)
-LinkEcho.exe -C "shortcut_directory" "icon_directory"
-
-# When only one parameter is specified (default processes desktop shortcuts)
-LinkEcho.exe -C "icon_directory"
-```
-
-> **⚠️ Note**  
-> - Command line operations still require administrator privileges  
-> - Parameters are case-sensitive (-c and -C have different functions)  
-> - Use double quotes around paths containing spaces
-
-#### Desktop light/dark theme switching solution:
-1. Prepare two icon sets for light/dark themes
-2. Integrate with [AutoDarkMode](https://github.com/AutoDarkMode/Windows-Auto-Night-Mode) software
-3. Call corresponding commands in AutoDarkMode's scripts
-
-</details>
-
-
-## Download
-
-Github: [LinkEcho](https://github.com/iKineticate/LinkEcho/releases)
-
-## Known Issues
-1. Window resizing difficulty (Dioxus framework limitation) - Tracking [ISSUE](https://github.com/DioxusLabs/dioxus/issues/3128)
-
-2. UWP/WSA shortcuts cannot restore default icons - Manual recreation required
-
-3. Start Menu UWP shortcuts cannot be loaded for modification - Create new shortcuts via tool instead
-
-## Thanks
-
-ICON: [IconFont](https://www.iconfont.cn)
-
-LOGO: [Freepik](https://www.flaticon.com/authors/freepik)
-
-CSS UI: [UIVERSE](https://uiverse.io/)
-
-## GUI based on Dioxus
-
-<p>
-    <p align="center" >
-      <img src="https://raw.githubusercontent.com/DioxusLabs/dioxus/8b4ccb7817a98379eff2f348f55bbd84f9f12ea3/notes/splash-header-darkmode.svg" style="width: 80%; height: auto;">
-      <br>
-    </p>
-</p>
+App icon by [Freepik](https://www.flaticon.com/authors/freepik).

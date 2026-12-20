@@ -146,9 +146,6 @@ STYLE_HINT:
 CLEAR:
   en: "Deselect"
   zh: "取消选择"
-EMPTY:
-  en: "Select a shortcut to preview and edit it."
-  zh: "选择快捷方式后，在这里预览和编辑。"
 SELECT_ALL:
   en: "Select all"
   zh: "全选"
@@ -164,9 +161,6 @@ RESTORE_BATCH:
 NO_RESULTS:
   en: "No shortcuts found"
   zh: "没有找到快捷方式"
-SCOPE:
-  en: "In scope"
-  zh: "批量范围"
 DROP_HINT:
   en: "Drop one image or several shortcuts"
   zh: "可拖入一张图片或多个快捷方式"
@@ -338,9 +332,6 @@ ICON_SOURCE:
 SHORTCUT_PATH:
   en: "Shortcut path"
   zh: "快捷方式路径"
-NO_PREVIEW:
-  en: "Preview unavailable"
-  zh: "无法预览此图标"
 RESET_FILTER:
   en: "Clear filters"
   zh: "清除筛选"

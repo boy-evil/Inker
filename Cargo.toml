@@ -14,23 +14,22 @@ strum = { version = "0.28.0", features = ["derive"] } # 枚举：字段转化文
 getset = "0.1.7" # 结构体：字段获取和设置
 
 glob = "0.3.4" # 遍历文件夹
-rfd = "0.17.2" # 选择文件夹
+rfd = { version = "0.17.2", default-features = false } # 使用 Windows 原生文件对话框
 opener = "0.8.5" # 打开文件(夹)
 infer = "0.22.0" # 推断文件类型
 
-image = { version = "0.25.10"} # 图片处理
+# 与 src/link/library.rs 的 FORMATS 对应，SVG 和 EXE 分别由 resvg 和 windows-icons 处理。
+image = { version = "0.25.10", default-features = false, features = ["ico", "png", "bmp", "webp", "tiff"] }
 smooth-frame = "0.2.0" # 圆角路径计算
 windows-icons = "0.4.0" # 获取系统文件图标Buffer
 rayon = "1.12.0" # 并行处理
 resvg = "0.48.1" # svg和2D渲染
 
 fastrand = "2.5.0"
-
-
 rust-i18n = "4.2.1"
 
 winsafe = { version = "0.0.28", features = ["advapi", "shell"] }
-windows = { version = "0.62.2", features = ["Win32_Globalization", "Win32_UI_Shell_Common", "Win32_System_Com"] }
+windows = { version = "0.62.2", features = ["Win32_Globalization", "Win32_UI_Shell_Common"] }
 slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-18", "unstable-winit-030", "renderer-software", "accessibility"] }
 
 [build-dependencies]
